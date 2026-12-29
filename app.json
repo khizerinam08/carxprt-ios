@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "carxprt-ios",
+    "name": "CarXprt",
     "slug": "carxprt-ios",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.carxprt.prototype"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +21,21 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-image"
+    ],
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "owner": "carxprt-ui",
+    "extra": {
+      "eas": {
+        "projectId": "80d14a78-d69d-458a-a16c-0b7f26ca16e3"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/80d14a78-d69d-458a-a16c-0b7f26ca16e3"
     }
   }
 }
