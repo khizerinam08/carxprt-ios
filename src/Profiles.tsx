@@ -192,7 +192,7 @@ const LOG: [string, Did[]][] = [
     { Icon: CircleDot, t: "Checked tire pressure", sub: "All four are good", at: "7:40 AM", kind: 3 },
   ]],
   ["Yesterday", [
-    { Icon: Calendar, t: "Booked your brake pads", sub: "Wed, Dec 10 · 9:30 AM", at: "4:05 PM", kind: 1, more: <><Line first a="Where" b="Riverside Porsche" /><Line a="Estimate" b="$640" /><Line a="Confirmation" b="RP-48213" /></> },
+    { Icon: Calendar, t: "Found a slot for your brake pads", sub: "Not booked yet", at: "4:05 PM", kind: 1, more: <><Line first a="Where" b="Riverside Porsche" /><Line a="Estimate" b="$640" /><Line a="Booking" b="Waiting for your OK" /></> },
     { Icon: Phone, t: "Called Riverside Porsche", sub: "2 min · Recording saved", at: "3:48 PM", kind: 2, more: <T s={14} lh={20} style={{ paddingVertical: 14 }}>They have front pads in stock and can do Wednesday at 9:30. A loaner car is free that day.</T> },
     { Icon: FileText, t: "Saved your insurance card", sub: "Added to Documents", at: "11:20 AM", kind: 4 },
   ]],

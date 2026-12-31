@@ -19,7 +19,7 @@ const DONE_INK = "#3B6D11";
 
 const WORKING: [typeof Wrench, string, string][] = [
   [ShoppingCart, "Getting brake pad quotes", "3 shops contacted · 2 replied"],
-  [Wrench, "Booking your 20k service", "Waiting on Porsche FTL · Tue 9:00 AM"],
+  [Wrench, "Getting ready for your 20k service", "Riverside Porsche · Nov 17, 9:00 AM"],
   [Battery, "Checking the 12V battery recall", "Asked Porsche and Carfax"],
 ];
 const HISTORY: { month: string; rows: [string, string, string][] }[] = [

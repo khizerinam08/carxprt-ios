@@ -9,10 +9,10 @@ import { scheduleOnRN } from "react-native-worklets";
 import { G, type GlyphName } from "./Glyph";
 import { Sheet } from "./Overlays";
 import { Press } from "./Press";
-import { mon, useEvents } from "./Calendar";
+import { daysTo, inDays, mon, useEvents, useNext, useToday, type Event } from "./Calendar";
 import { isEv, num, useCars } from "./store";
 import { C, F, SPRING, styled, twin } from "./theme";
-import { Art } from "./Art";
+import { Art, type Span } from "./Art";
 import { Btn, T, u } from "./ui";
 
 /* Home's widgets (Figma 1870:7397): each comes in four sizes, connected or not. Small is half a row, wide is a whole
@@ -32,12 +32,12 @@ export const CATALOG: { id: WidgetId; name: string; group?: string }[] = [
   { id: "last", name: "Last service", group: "Health" }, { id: "spent", name: "Spent", group: "Paperwork" },
   { id: "battery", name: "Battery level", group: "Energy" }, { id: "range", name: "Est. range", group: "Energy" },
   { id: "odometer", name: "Odometer", group: "Driving" }, { id: "week", name: "This week", group: "Driving" },
-  { id: "lock", name: "Doors and windows", group: "Health" }, { id: "nextUp", name: "Next up", group: "Health" },
+  { id: "lock", name: "Doors and windows", group: "Health" }, { id: "nextUp", name: "Coming up", group: "Health" },
   { id: "onIt", name: "CarXprt is on it" }, { id: "upcoming", name: "Upcoming" },
 ];
 
 const L = (s: string) => s.split(" ").map((x) => { const [id, size] = x.split(":"); return { id, size } as Item; });
-const FULL = L("onIt:large battery:square week:square nextUp:large odometer:square registration:square lock:large");
+const FULL = L("nextUp:large onIt:large battery:square week:square odometer:square registration:square lock:large");
 const FRESH = FULL;
 
 // the page's widgets and edit state, held by Shell so the Add widgets sheet can reach them. A connected car and one
@@ -82,12 +82,16 @@ const LOW: WidgetId[] = ["range", "lock", "efficiency", "tires", "recalls", "reg
 type Words = {
   icon: GlyphName | "flash"; label: string; short?: string; // the label on half-width cards
   v: string; unit?: string; s?: number; sub?: string; subL?: string; // sub on the square card, subL on the large one
-  tap?: () => void; art?: { v?: number; dates?: string[] };
+  tap?: () => void; art?: { v?: number; dates?: string[]; days?: Span };
   no: { t: string; sub: string; btn: string; wide?: string; go?: () => void; busy?: boolean };
 };
+// the month a date is in, and which of its days are between today and then
+type Day = { y: number; m: number; d: number };
+const spanTo = (today: Day, e: Day): Span => ({ y: e.y, m: e.m, from: e.y === today.y && e.m === today.m ? today.d : 1, to: e.d });
 function useWords(id: WidgetId, on: On): Words {
+  const today = useToday(), up = useNext()[0];
   const { car, push, ended, due } = useCars();
-  const next3 = useEvents().filter((e) => !e.done && e.y * 400 + e.m * 32 + e.d >= 2026 * 400 + 10 * 32 + 17).slice(0, 3).map((e) => `${mon(e.m)} ${e.d}`);
+  const soon = useEvents().filter((e) => !e.done && !e.joins).slice(0, 3), day = (e: Event) => `${mon(e.m)} ${e.d}`, first = soon[0], when = first && [day(first), first.time ?? first.note].filter(Boolean).join(" · ");
   const make = car?.make ?? "your car", ev = !car || isEv(car), miles = car?.miles ?? null;
   const connect = () => push(car ? { k: "add", link: car.id } : { k: "add", route: "connect" });
   const driving = () => push(car ? { k: "driving", id: car.id } : { k: "add" });
@@ -96,12 +100,12 @@ function useWords(id: WidgetId, on: On): Words {
   const mi = miles ?? 18420, next = Math.ceil((mi + 1) / 10000) * 10000;
   switch (id) {
     case "onIt": return { icon: "list", label: "CarXprt is on it", v: "2", unit: "need you", sub: ended ? "3 more paused" : "3 more in progress", tap: on.onIt, no: { t: "Nothing to do yet", sub: "Ask me to book a service", btn: "Ask CarXprt", go: on.chat } };
-    case "nextUp": return { icon: "calendar", label: "Next up", v: "Brake pads", s: 28, sub: ended ? "Dec 29" : "Nov 14", subL: ended ? "Dec 29 · needs a plan" : "Nov 14 · getting quotes", tap: () => (ended ? push({ k: "plans" }) : on.ask?.("Find a slot for my brake pads")), art: { v: ended ? 29 : 14 }, no: { t: "Add your last service", sub: "I’ll work out what’s due next", btn: "Add service", go: driving } };
+    case "nextUp": return { icon: "calendar", label: "Coming up", v: up?.t ?? "Nothing yet", s: 28, sub: up && inDays(daysTo(today, up)), tap: up?.note ? () => push({ k: "plans" }) : on.calendar, art: { days: up ? spanTo(today, up) : undefined }, no: { t: "Add your last service", sub: "I’ll work out what’s due next", btn: "Add service", go: driving } };
     case "battery": return { icon: "battery", label: ev ? "Battery" : "Fuel", v: "78%", sub: ev ? "214 mi left" : "9.7 gal left", subL: ev ? "214 mi left · unplugged" : "9.7 gal left", no: { ...link, sub: ev ? "See my charge" : "See my fuel" } };
     case "range": return { icon: "place", label: "Est. range", v: "214", unit: "mi", sub: "10 driving days", subL: "About 10 driving days", no: { ...link, sub: "See how far I can go" } };
     case "odometer": return { icon: "mileage", label: "Odometer", v: num(mi), unit: "mi", sub: `${num(next - mi)} mi to service`, subL: `${num(next - mi)} mi to next service`, no: { t: "No mileage yet", sub: "Type it in, or add a receipt", btn: "Add mileage", go: driving } };
     case "week": return { icon: "trip", label: "This week", v: "142", unit: "mi", no: { ...link, sub: "See my miles each day" } };
-    case "upcoming": return { icon: "bookedDate", label: "Upcoming", v: "20k service", s: 28, sub: ended ? "Jan 20 · 9:00 AM" : "Nov 17 · 9:00 AM", subL: ended ? "Jan 20 · 9:00 AM · Porsche FTL" : "Nov 17 · 9:00 AM · Porsche FTL", tap: on.calendar, art: { dates: ended ? ["Jan 20", "Jan 26", "Feb 2"] : next3 }, no: { t: "No events yet", sub: "I’ll only book times you’re free", btn: "Add calendar", wide: "Connect calendar", go: on.calendar } };
+    case "upcoming": return { icon: "bookedDate", label: "Upcoming", v: first?.t ?? "Nothing yet", s: 28, sub: when, subL: when && [when, first.time && first.at].filter(Boolean).join(" · "), tap: on.calendar, art: { dates: soon.map(day) }, no: { t: "No events yet", sub: "I’ll only book times you’re free", btn: "Add calendar", wide: "Connect calendar", go: on.calendar } };
     case "lock": return { icon: "lock", label: "Doors and windows", short: "Doors", v: "All locked", subL: "Checked 2 min ago", no: { ...link, sub: "See if I’m locked" } };
     case "charging": return { icon: "flash", label: "Charging", v: "Unplugged", s: 28, sub: "78% · limit 80%", subL: "78% now · limit 80%", no: { ...link, sub: "See when I’ll be charged" } };
     case "efficiency": return { icon: "highway", label: "Efficiency", v: "2.9", unit: "mi/kWh", subL: "This week", no: { ...link, t: "No trips yet", sub: "Starts once I’m connected" } };
@@ -134,7 +138,7 @@ function NeedsYou({ width, on }: { width: number; on: On }) {
   useEffect(() => { if (!busy) return; const t = setTimeout(() => { setBusy(false); if (!n) setN(1); }, 1500); return () => clearTimeout(t); }, [busy]);
   const [title, sub, steps, now, btn] = n
     ? ["Call didn’t go through", "Porsche FTL · brake pads", ["Quotes", "Call", "Booked", "Done"], 1, ended ? "See plans" : busy ? "Calling…" : "Retry the call"] as const
-    : ["Upload the invoice", "Wheel alignment", STEPS, 2, busy ? "Uploading…" : "Upload"] as const;
+    : ["Upload the invoice", ended ? "Wheel alignment · 3 others paused" : "Wheel alignment", STEPS, 2, busy ? "Uploading…" : "Upload"] as const;
   const x = (i: number) => [34, 134, 235, 336][i] * ((width - 40) / 330) + (i ? 0 : 0);
   return (
     <>
@@ -153,6 +157,29 @@ function NeedsYou({ width, on }: { width: number; on: On }) {
   );
 }
 
+// the large card has a page for each date: the booked visit, then the registration and the insurance
+function ComingUp({ w, on }: { w: number; on: On }) {
+  const { push } = useCars(), today = useToday(), list = useNext(), [at, setAt] = useState(0);
+  const line = (e: Event) => { const day = `${mon(e.m)} ${e.d}`; return e.note ? `${day} · ${e.note}` : [day, e.time].filter(Boolean).join(", "); };
+  return (
+    <>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={StyleSheet.absoluteFill} scrollEventThrottle={32} onScroll={(e) => setAt(Math.max(0, Math.min(list.length - 1, Math.round(e.nativeEvent.contentOffset.x / w))))}>
+        {list.map((e) => (
+          <Press key={e.t} label={`${e.t}, ${inDays(daysTo(today, e))}, ${line(e)}`} scale={0.985} onPress={() => (e.note ? push({ k: "plans" }) : on.calendar?.())} outer={{ width: w, height: 208 }} style={{ width: w, height: 208 }}>
+            <Art id="nextUp" z="large" w={w} days={spanTo(today, e)} />
+            <View style={{ position: "absolute", left: 20, top: 56, width: w - 194 }}>
+              <T s={32} lh={36} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ letterSpacing: -0.64 }}>{e.t}</T>
+              <T m lh={22} style={{ marginTop: 6 }}>{inDays(daysTo(today, e))}</T><T s={14} lh={18} c={C.grey} numberOfLines={1} style={{ marginTop: 2 }}>{line(e)}</T>
+            </View>
+          </Press>
+        ))}
+      </ScrollView>
+      <CardLabel icon="calendar" t="Coming up" />
+      {list.length > 1 && <View pointerEvents="none" style={{ position: "absolute", left: 20, top: 174, flexDirection: "row", gap: 6 }}>{list.map((e, i) => <View key={e.t} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? C.ink : twin("#E0E0E0", "#3B3B3B") }} />)}</View>}
+    </>
+  );
+}
+
 export function WidgetBody({ id, size: z, on = {}, preview, w: given }: { id: WidgetId; size: Size; on?: On; preview?: boolean; w?: number }) {
   const { car } = useCars();
   const { width } = useWindowDimensions();
@@ -166,6 +193,7 @@ export function WidgetBody({ id, size: z, on = {}, preview, w: given }: { id: Wi
   const label = half ? m.short ?? m.label : m.label, art = z !== "small" && !(z === "wide" && !ok) && <Art id={id} z={z} w={cw} empty={!ok} {...m.art} />;
   let body: ReactNode;
   if (ok && id === "onIt" && z === "large") body = <NeedsYou width={cw} on={on} />;
+  else if (ok && id === "nextUp" && z === "large") body = <ComingUp w={cw} on={on} />;
   else if (ok) {
     const low = z === "large" && LOW.includes(id), days = id === "registration" && z === "square";
     body = (

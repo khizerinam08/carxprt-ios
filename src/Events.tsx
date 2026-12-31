@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AView, View } from "./Box";
-import { Calendar, eventOn, mon, useEvents, type Event } from "./Calendar";
+import { Calendar, daysTo, eventOn, mon, useEvents, useToday, type Event } from "./Calendar";
 import { G } from "./Glyph";
 import { Glass } from "./Glass";
 import { BurgerIcon } from "./icons";
@@ -17,15 +17,15 @@ import { T, u } from "./ui";
 /* Events (Figma 2086:11247): the month, what's coming up and what's done. It opens from the side menu and covers the
    pages under the chat bar; picking a tab slides it away. Tapping a date opens the same details as in My car. */
 export function Events({ open, at, bottom, onMenu, onAdd, onSheet }: { open: boolean; at: SharedValue<number>; bottom: number; onMenu: () => void; onAdd: () => void; onSheet: (s: SheetId) => void }) {
-  const store = useCars(), { car } = store, all = useEvents();
+  const store = useCars(), { car } = store, all = useEvents(), today = useToday();
   const { width } = useWindowDimensions();
   const top = useSafeAreaInsets().top;
   const ref = useRef<any>(null);
   const [run, setRun] = useState(0); // each visit starts at the top, on this month
   useEffect(() => { if (open) { setRun((n) => n + 1); ref.current?.scrollTo({ y: 0, animated: false }); } }, [open]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: Math.max(0, 1 - at.value) * width }] }));
-  const known = !!car?.full, left = store.due ? 21 : store.ended ? 96 : 139;
-  const line = (e: Event) => e.done ?? (e.sheet === "papers" ? `Renew it in ${left} days` : [e.at, e.time].filter(Boolean).join(" · "));
+  const known = !!car?.full;
+  const line = (e: Event) => e.done ?? (e.sheet === "papers" ? `Renew it in ${daysTo(today, e)} days` : [e.at, e.time].filter(Boolean).join(" · "));
   const list = (title: string, rows: Event[]) => (
     <>
       <T s={24} m lh={28} style={{ marginTop: 32, marginBottom: 14, marginLeft: 4, letterSpacing: -0.4 }}>{title}</T>

@@ -70,12 +70,15 @@ function Week({ z, w, empty }: P) {
   );
 }
 
-function NextUp({ z, w, empty, v = 14 }: P) {
-  if (empty) { const b = box({ z, w, empty }), xs = z === "square" ? [b.x + 21, w / 2, b.x + b.w - 21] : [b.x + 21, b.x + 60, b.x + 99], y = z === "square" ? 95 : 104; return <Over>{xs.map((x) => <Circle key={x} cx={x} cy={y} r={16.8} fill={C.track} />)}</Over>; }
-  const days = z === "large" ? [-2, -1, 0, 1, 2, 3, 4] : [-1, 0, 1], x = (i: number) => (z === "large" ? 41 + ((w - 82) / 6) * i : z === "wide" ? w - 149 + 54 * i : w / 2 + (i - 1) * ((w - 82) / 2)), y = z === "wide" ? 48 : 155;
-  return (
-    <>{days.map((d, i) => <View key={d} pointerEvents="none" style={[{ position: "absolute", left: x(i) - 21, top: y - 21, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" }, d === 0 && { backgroundColor: C.lime, borderWidth: 1.5, borderColor: C.radioOn }, d === 3 && { borderWidth: 2, borderColor: C.rule }]}><T m={d === 0 || d === 3} lh={22} c={d === 0 ? C.onLime : d === 3 ? C.ink : C.grey}>{v + d > 31 ? v + d - 31 : v + d}</T></View>)}</>
-  );
+// a month of dots: black from today up to the day, lime on the day itself
+export type Span = { y: number; m: number; from: number; to: number };
+export function MonthDots({ x, y, d, gap, of }: { x: number; y: number; d: number; gap: number; of: Span }) {
+  const first = new Date(of.y, of.m, 1).getDay(), n = new Date(of.y, of.m + 1, 0).getDate(), sw = d > 10 ? 1.5 : 1;
+  return <Over>{Array.from({ length: n }, (_, i) => { const day = i + 1, c = first + i, hit = day === of.to; return <Circle key={i} cx={x + gap * (c % 7) + d / 2} cy={y + gap * Math.floor(c / 7) + d / 2} r={hit ? (d - sw) / 2 : d / 2} {...(hit ? { fill: C.lime, stroke: C.ink, strokeWidth: sw } : { fill: day >= of.from && day < of.to ? C.ink : twin("#E0E0E0", "#3B3B3B") })} />; })}</Over>;
+}
+function ComingUp({ z, w, empty, days = { y: 2026, m: 10, from: 0, to: 0 } }: P & { days?: Span }) {
+  const [x, y, d, gap] = empty ? (z === "square" ? [(w - 111) / 2, 58, 9, 17] : [w - 146, 84, 12, 19]) : z === "square" ? [20, 116, 9, 15.5] : z === "wide" ? [w - 100, 20, 8, 12] : [w - 166, 68, 14, 22];
+  return <MonthDots x={x} y={y} d={d} gap={gap} of={empty ? { ...days, from: 0, to: 0 } : days} />;
 }
 
 function Upcoming({ z, w, empty, dates = ["Nov 17", "Dec 10", "Mar 31"] }: P & { dates?: string[] }) {
@@ -157,11 +160,11 @@ function OnIt({ z, w, empty }: P) {
   return <Over>{[0, 1, 2, 3, 4].map((i) => { const on = !empty && i < 2, x = b.x + (bw + gap) * i; return [<Rect key={i} x={x} y={b.y} width={bw} height={b.h} rx={bw / 2} fill={on ? C.ink : C.track} />, on && <Circle key={`${i}d`} cx={x + bw / 2} cy={b.y + bw / 2} r={bw * 0.21} fill={C.lime} {...rim()} />]; })}</Over>;
 }
 
-const ALL: Record<ArtId, (p: P & { dates?: string[] }) => ReactNode> = {
-  onIt: OnIt, battery: Battery, charging: Battery, range: Range, odometer: Odometer, week: Week, nextUp: NextUp, upcoming: Upcoming, lock: Lock, efficiency: Efficiency, tires: Tires,
+const ALL: Record<ArtId, (p: P & { dates?: string[]; days?: Span }) => ReactNode> = {
+  onIt: OnIt, battery: Battery, charging: Battery, range: Range, odometer: Odometer, week: Week, nextUp: ComingUp, upcoming: Upcoming, lock: Lock, efficiency: Efficiency, tires: Tires,
   battery12: Pulse, recalls: Recalls, registration: Registration, insurance: Insurance, warranty: Warranty, last: Last, spent: Spent,
 };
-export function Art({ id, ...p }: { id: ArtId; dates?: string[] } & P) { const A = ALL[id]; return <A {...p} />; }
+export function Art({ id, ...p }: { id: ArtId; dates?: string[]; days?: Span } & P) { const A = ALL[id]; return <A {...p} />; }
 
 // ── only on My car ──
 // brake pads: a thick ring that runs down, 136 across

@@ -136,6 +136,11 @@ export function useScript({ say, reply, patch, live, used, store, slots, want, r
     }
     if (/(registration|reg) card/i.test(q)) { say(q); regCard(); return true; }
     if (/insurance card/i.test(q) && /here|photo|add|scan/i.test(q)) { say(q); acts["paper.ins3"](); return true; }
+    if (/extended warranty/i.test(q)) {
+      say(q);
+      reply([{ t: "I’ll ask for the full terms first and show them to you here. Nothing is paid until you say yes." }, { n: { icon: "coverage", t: "Extended warranty", sub: "Not bought yet", rows: [["Covers", "Repairs, brakes and electronics"], ["Until", "March 2031"], ["Price", "$1,890 once"]], btns: [] } }]);
+      return true;
+    }
     if (/paperwork/i.test(q)) { say(q); const p = s.current.papers; if (!p.license && !p.policy && !p.title) setup(); else reply([{ t: "I keep your answers in one place and use them on every form." }, { n: { icon: "file", t: "Your paperwork", sub: "DMV, tolls and bookings", btns: [{ t: "See paperwork", a: "paper.see", go: true }] } }]); return true; }
     const every = /\bevery (week|monday|month|(?:six|6) months|year)\b/i.exec(q);
     if (every) {

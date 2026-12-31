@@ -80,7 +80,7 @@ export const slotSaid = (s: Slot) => `${WEEKDAYS[(s.day - 1) % 7]} Dec ${s.day},
 
 const ANSWERS: [RegExp, string][] = [
   [/brake|pad/i, "Your front pads are at about 3 mm, so they’re due in about 2 days. I have quotes from 3 shops; the best is $412 at Porsche FTL. Want me to book it?"],
-  [/service|maintenance|20k|oil/i, "Your 20k service is on Nov 17 at 9:00 AM with Porsche FTL. It covers the cabin filter, brake fluid check and a tire rotation. Want me to confirm it?"],
+  [/service|maintenance|20k|oil/i, "Your 20k service is on Nov 17 at 9:00 AM with Riverside Porsche. It covers the cabin filter and a brake fluid check."],
   [/cost|spen[dt]|how much|money|price/i, "This year you’ve spent $2,140 on the Taycan: $1,320 on service, $560 on tires and $260 on registration. Want the breakdown by month?"],
   [/sell|worth|trade|value/i, "Your Taycan is worth about $78,500 to a private buyer and $72,000 as a trade-in today. Want me to ask dealers for offers?"],
   [/charge|range|battery/i, "You’re at 78%, about 214 miles of range. The nearest fast charger is 2.3 miles away at the Galleria. Want directions?"],

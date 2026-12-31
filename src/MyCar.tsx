@@ -11,8 +11,9 @@ import { Button, Dots, MapArt, ServiceTab, type CardActions, type SheetId } from
 import { Sheet } from "./Overlays";
 import { PaperCard } from "./Paperwork";
 import { Press } from "./Press";
+import { mon, useEvents } from "./Calendar";
 import { CITY } from "./Profiles";
-import { BRAKING, DAYS, MONTHLY_MI, TIMES, VISIT, fullName, bookedOn, num, useCars } from "./store";
+import { BRAKING, DAYS, MONTHLY_MI, TIMES, VISIT, fullName, num, useCars, type TaskId } from "./store";
 import { C, styled } from "./theme";
 import { Btn, T, Tick, u } from "./ui";
 
@@ -94,17 +95,22 @@ function Preferences({ onPapers }: { onPapers: () => void }) {
   );
 }
 
-const VISITS = [
-  { t: "Brake pads", ok: true, when: "Wed, Dec 10 · 9:30 AM", ride: 0, cost: "$640" },
-  { t: "20k service", ok: false, when: "Tue, Jan 20 · 9:00 AM", ride: 0, cost: "$480" },
-];
+// only what's really booked, on the same dates as Home and the Events card
+const VISITS: Record<string, { id?: TaskId; when?: string; cost: string }> = {
+  "20k service": { when: "Tue, Nov 17 · 9:00 AM", cost: "$480" },
+  "Tire rotation": { id: "rotation", cost: "$95" },
+  "Brake pads": { id: "brake", cost: "$640" },
+};
 function Bookings({ a }: { a: Omit<CardActions, "sheet"> }) {
   const store = useCars(), car = store.car!;
   const { width } = useWindowDimensions();
   const [at, setAt] = useState(0);
-  const w = width - 32, rot = store.tasks.find((t) => t.id === "rotation"), on = bookedOn(rot);
-  const visits = on ? [{ t: "Tire rotation", ok: true, when: rot?.when ?? on.day, ride: Math.max(0, ["Loaner car", "Wait there", "Ride home"].indexOf(rot?.stay ?? "Loaner car")), cost: "$95" }, ...VISITS] : VISITS;
-  if (!car.full) return (
+  const w = width - 32;
+  const visits = useEvents().filter((e) => VISITS[e.t] && !e.done && !e.note).map((e) => {
+    const { id, when, cost } = VISITS[e.t], task = store.tasks.find((t) => t.id === id);
+    return { t: e.t, when: when ?? task?.when ?? `${mon(e.m)} ${e.d}`, ride: Math.max(0, ["Loaner car", "Wait there", "Ride home"].indexOf(task?.stay ?? "Loaner car")), cost };
+  });
+  if (!car.full || !visits.length) return (
     <View style={{ marginHorizontal: 16, marginTop: 16, borderRadius: 36, borderCurve: "continuous", backgroundColor: C.surface, overflow: "hidden" }}>
       <MapArt h={168} />
       <View style={{ padding: 20, gap: 8 }}><T s={24} m lh={28}>Nothing booked yet</T><T lh={22} c={C.grey}>Ask me to book a service and it shows up here.</T><View style={{ marginTop: 12 }}><Button h={48} tone="main" label={store.ended ? "See plans" : "Book a service"} onPress={() => (store.ended ? store.push({ k: "plans" }) : a.ask("Book a service"))} /></View></View>
@@ -117,7 +123,7 @@ function Bookings({ a }: { a: Omit<CardActions, "sheet"> }) {
           <View key={v.t} style={{ width: w, borderRadius: 36, borderCurve: "continuous", backgroundColor: C.surface, overflow: "hidden" }}>
             <MapArt h={168} name={car.dealer} />
             <View style={{ padding: 20, paddingTop: 16 }}>
-              <View style={u.between}><T s={24} m lh={32}>{v.t}</T><View style={{ height: 30, borderRadius: 15, paddingHorizontal: 10, justifyContent: "center", backgroundColor: v.ok ? C.lime : C.soft }}><T s={14} m lh={18} c={v.ok ? C.onLime : C.ink}>{v.ok ? "Confirmed" : "Not confirmed"}</T></View></View>
+              <View style={u.between}><T s={24} m lh={32}>{v.t}</T><View style={{ height: 30, borderRadius: 15, paddingHorizontal: 10, justifyContent: "center", backgroundColor: C.lime }}><T s={14} m lh={18} c={C.onLime}>Confirmed</T></View></View>
               <View style={{ gap: 5, marginTop: 12, marginBottom: 26 }}>
                 {([["time", v.when], ["place", `${car.dealer} · ${car.city.split(",")[0]}`], [v.ride ? "waitThere" : "car", `${["Loaner car", "You’ll wait there", "Ride home"][v.ride]} · ${v.cost}`]] as [GlyphName, string][]).map(([ic, t]) => <View key={t} style={[u.row, { gap: 10 }]}><View style={{ width: 16, alignItems: "center" }}><G n={ic} size={ic === "car" ? 14 : 16} /></View><View style={{ flex: 1 }}><T lh={22} numberOfLines={1}>{t}</T></View></View>)}
               </View>
@@ -129,7 +135,7 @@ function Bookings({ a }: { a: Omit<CardActions, "sheet"> }) {
           </View>
         ))}
       </ScrollView>
-      <Dots n={3} at={at} />
+      {visits.length > 1 && <Dots n={visits.length} at={at} />}
     </View>
   );
 }
