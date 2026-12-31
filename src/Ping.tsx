@@ -17,11 +17,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /* What the car just did, on its tab and in one slider over the chat bar (flow "Slider above the chat bar").
    A green dot on the Tasks icon means done. A yellow number is how many tasks need you.
-     Needs you: on Home, Tasks and More it shows for 5 seconds, then goes into the icon and leaves the number. In the chat it
-     stays until you act on it or swipe it away, and it's there again when you come back to the chat, unless you swiped it.
-     Done: 5 seconds on every page. Nothing waiting: a green dot, until you open Tasks. Something waiting: a green check for a
-     second, then the number, and in the chat the one that needs you comes back.
-   There's only ever one. Done goes first, and it waits while you type.
+     Every message comes up once, for 5 seconds, on whichever page you're on, then goes into the icon. Cut short, by typing, opening
+     something or another message, it counts as seen. It only comes back for something new.
+     Needs you: leaves the number. Done: a green dot, until you open Tasks, or a green check for a second, then the number.
+     Several finished while you were away: only the latest one says so.
+   There's only ever one. Done goes first, and a new one waits while you type.
    It belongs to the page it came up on: go to another and it slides off with that page, leaving only the number or the dot.
    Every movement plays once, then stays still. With Reduce Motion on, it only fades. */
 const AMBER = "#FFC552", GREEN = "#2FB565", BLACK = "#141414"; // on lime it's black in both looks
@@ -47,18 +47,18 @@ export function usePing({ car, tasks, fresh, needs, live, host, talking, chat, o
   const still = useReducedMotion(), spot = useRef<ComponentRef<typeof View>>(null); // where the badge is on the screen
   const [hush, setHush] = useState(false); // the number is back; the banner waits a moment longer
   const [out, setOut] = useState(false), going = useRef(false); // its time is up; it's on its way to the icon
-  const [put, setPut] = useState<TaskId[]>([]); // swiped away
-  const [told, setTold] = useState<TaskId[]>([]); // had its 5 seconds, or you saw it on another page: only the chat still shows it
+  const [told, setTold] = useState<string[]>([]); // already came up, on whichever car: it doesn't come up again
+  const tell = (l: string[]) => setTold((o) => [...new Set([...o, ...l])]);
   const [spent, setSpent] = useState(false); // the one that needs you has had its 5 seconds
-  const mine = tasks.filter((t) => t.state === "needs").map((t) => t.id), ids = mine.join();
-  useEffect(() => { const keep = (l: TaskId[]) => l.filter((i) => mine.includes(i)); setPut(keep); setTold(keep); }, [ids]);
+  const mine = tasks.filter((t) => t.state === "needs").map((t) => `${car}:${t.id}`), ids = mine.join();
+  useEffect(() => { setTold((l) => l.filter((i) => mine.includes(i) || !i.startsWith(`${car}:`))); }, [ids]);
 
   const was = useRef(tasks), whose = useRef(car);
   useEffect(() => {
     const old = was.current; was.current = tasks;
     if (tasks === old) return;
     const other = whose.current !== car; whose.current = car; // another car has its own list
-    if (tasks === fresh || other) { setPut([]); setTold([]); setQueue([]); setJob(null); setCheck(false); setDot(false); return; }
+    if (tasks === fresh || other) { if (!other) setTold([]); setQueue([]); setJob(null); setCheck(false); setDot(false); return; }
     const done = tasks.filter((t) => t.state === "done" && !stopped(t) && old.some((o) => o.id === t.id && o.state !== "done"));
     if (done.length) setQueue((q) => [...q, ...done]);
   }, [tasks]);
@@ -68,7 +68,7 @@ export function usePing({ car, tasks, fresh, needs, live, host, talking, chat, o
 
   useEffect(() => {
     if (!host || moving || job || check || !queue.length) return;
-    setDot(false); setOut(false); setJob(queue[0]); setQueue((q) => q.slice(1));
+    setDot(false); setOut(false); setJob(queue[queue.length - 1]); setQueue([]);
     left.value = 1;
     if (!still) left.value = withTiming(0, { duration: UP, easing: Easing.linear });
   }, [host, moving, job, check, queue]);
@@ -80,12 +80,13 @@ export function usePing({ car, tasks, fresh, needs, live, host, talking, chat, o
     pop.value = withSequence(withTiming(1.35, { duration: 120 }), withTiming(1, { duration: 180 }));
     ring.value = withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }));
   };
-  const over = () => { going.current = false; setOut(false); setJob(null); if (n.current) { setCheck(true); setHush(true); } else setDot(true); jump(); };
-  const away = (swiped: boolean) => { going.current = false; setSpent(false); (swiped ? setPut : setTold)(mine); jump(); };
+  const end = () => { going.current = false; setOut(false); setJob(null); if (n.current) { setCheck(true); setHush(true); } else setDot(true); };
+  const over = () => { end(); jump(); };
+  const away = () => { going.current = false; setSpent(false); tell(mine); jump(); };
   // the second timer is for when another banner is in front and this one can't go anywhere
   useEffect(() => { if (!job) return; const t = setTimeout(() => setOut(true), UP), last = setTimeout(over, UP + 1200); return () => { clearTimeout(t); clearTimeout(last); }; }, [job]);
-  // you started typing or opened something before it was over: it comes back after
-  useEffect(() => { if (host || !job || going.current) return; setQueue((q) => [job, ...q]); setJob(null); }, [host]);
+  // you started typing or opened something before it was over: you saw it
+  useEffect(() => { if (!host && job && !going.current) end(); }, [host]);
   useEffect(() => { if (!check) return; const t = setTimeout(() => setCheck(false), CHECK); return () => clearTimeout(t); }, [check]);
   useEffect(() => { if (check || !hush) return; const t = setTimeout(() => setHush(false), 350); return () => clearTimeout(t); }, [check, hush]);
 
@@ -97,7 +98,7 @@ export function usePing({ car, tasks, fresh, needs, live, host, talking, chat, o
   const seen = useRef(0);
   useEffect(() => { if (!live) return; if (needs > seen.current) pulse(250); seen.current = needs; }, [needs, live]);
   const on = useRef(live); on.current = live;
-  const back = useRef(() => {}); back.current = () => { if (!chat) setTold(mine); if (on.current && n.current) pulse(500); }; // outside the chat, only the number
+  const back = useRef(() => {}); back.current = () => { tell(mine); if (on.current && n.current) pulse(500); }; // only the number
   useEffect(() => {
     let away = false;
     const s = AppState.addEventListener("change", (a) => { if (a === "background") away = true; else if (a === "active" && away) { away = false; back.current(); } });
@@ -105,14 +106,14 @@ export function usePing({ car, tasks, fresh, needs, live, host, talking, chat, o
   }, []);
 
   const up = useRef(false); // it was already up when the pages began to slide; a new one waits until you arrive
-  const wait = (!moving || up.current) && !job && !check && !hush && !queue.length && needs > 0 && !talking && mine.some((i) => !put.includes(i) && (chat || !told.includes(i)));
-  // outside the chat it has its 5 seconds, counted while you can see it
-  const counts = wait && !chat && host && !behind && !moving;
+  const wait = (!moving || up.current) && !job && !check && !hush && !queue.length && needs > 0 && !talking && mine.some((i) => !told.includes(i));
+  // its 5 seconds, counted while you can see it
+  const counts = wait && host && !behind && !moving;
   useEffect(() => { setSpent(false); if (!counts) return; const t = setTimeout(() => setSpent(true), UP); return () => clearTimeout(t); }, [counts, ids]);
   // you went to another page: what you already saw stays behind as the number, and a finished one as its dot or check
-  const met = useRef<TaskId[]>([]);
-  useEffect(() => { if (moving) return; up.current = host && wait && !behind; met.current = up.current ? mine : met.current.filter((i) => mine.includes(i)); }, [host, wait, behind, moving, ids]);
-  const gone = () => { const l = met.current; setTold((o) => [...new Set([...o, ...l])]); if (job) { going.current = false; setOut(false); setJob(null); if (n.current) { setCheck(true); setHush(true); } else setDot(true); } };
+  const met = useRef<string[]>([]);
+  useEffect(() => { if (moving) return; const now = host && wait && !behind; if (up.current && !now) tell(met.current.filter((i) => mine.includes(i))); up.current = now; met.current = up.current ? mine : met.current.filter((i) => mine.includes(i)); }, [host, wait, behind, moving, ids]);
+  const gone = () => { tell(met.current); if (job) end(); };
 
   const show = check ? "check" : needs ? "count" : dot ? "dot" : null;
   return { job, check, show, needs, pop, ring, hop, left, spot, out, spent, chat, over, away, jump, leave: () => { going.current = true; }, seen: () => setJob(null), wait, gone, flying: () => going.current, still: !moving } as const;
@@ -184,14 +185,13 @@ function Rise({ children }: { children: ReactNode }) {
 /* The slider itself goes into the icon: its words fade as it closes to a circle right over Tasks, then the circle drops in and
    is gone. It goes when its time is up, or from wherever you let go of it. Cut short, by a tab or by typing, it counts as landed */
 const SHADE = { shadowColor: "#000", shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.12 };
-function Fly({ p, go, hint, label, mark, onPress, onLand, children }: { p: Ping; go?: boolean; hint?: boolean; label: string; mark: ReactNode; onPress: () => void; onLand: (swiped: boolean) => void; children: ReactNode }) {
+function Fly({ p, go, hint, label, mark, onPress, onLand, children }: { p: Ping; go?: boolean; hint?: boolean; label: string; mark: ReactNode; onPress: () => void; onLand: () => void; children: ReactNode }) {
   const base = useRef<ComponentRef<typeof View>>(null), box = useSharedValue({ w: 0, dx: 0, dy: 0 }), still = useReducedMotion();
   const x = useSharedValue(0), y = useSharedValue(0), words = useSharedValue(1), close = useSharedValue(0), drop = useSharedValue(0);
-  const [off, setOff] = useState(false), at = useRef<"up" | "going" | "landed">("up"), byHand = useRef(false), end = useRef(onLand); end.current = onLand;
-  const finish = () => { if (at.current === "landed") return; at.current = "landed"; end.current(byHand.current); };
-  const leave = (swiped = false) => {
+  const [off, setOff] = useState(false), at = useRef<"up" | "going" | "landed">("up"), end = useRef(onLand); end.current = onLand;
+  const finish = () => { if (at.current === "landed") return; at.current = "landed"; end.current(); };
+  const leave = () => {
     if (at.current !== "up") return;
-    byHand.current = swiped;
     if (still || !base.current || !p.spot.current) return finish();
     at.current = "going"; setOff(true); p.leave();
     base.current.measureInWindow((bx, by, bw, bh) => p.spot.current?.measureInWindow((sx, sy, sw, sh) => {
@@ -211,7 +211,7 @@ function Fly({ p, go, hint, label, mark, onPress, onLand, children }: { p: Ping;
     onDeactivate: (e) => {
       "worklet";
       const side = Math.abs(x.value) > y.value, far = side ? Math.abs(x.value) > 90 || Math.abs(e.velocityX) > 600 : y.value > 22 || e.velocityY > 500;
-      if (far) { scheduleOnRN(leave, true); return; }
+      if (far) { scheduleOnRN(leave); return; }
       x.value = withSpring(0, { damping: 30, stiffness: 260 }); y.value = withSpring(0, { damping: 30, stiffness: 260 });
     },
   });
@@ -224,7 +224,7 @@ function Fly({ p, go, hint, label, mark, onPress, onLand, children }: { p: Ping;
   return (
     <View ref={base} collapsable={false} pointerEvents={off ? "none" : "auto"}>
       <GestureDetector gesture={pan}><AView style={[{ transformOrigin: [BANNER / 2, BANNER / 2, 0] }, whole]}>
-        <Press scale={0.98} label={label} onPress={onPress} actions={{ Dismiss: () => leave(true) }}>
+        <Press scale={0.98} label={label} onPress={onPress} actions={{ Dismiss: leave }}>
           <AView style={[z.face, SHADE, face]} />
           {hint && <AView style={[z.handle, inside]} />}
           <View style={z.row}><View style={z.mark}>{mark}</View><AView style={[z.words, inside]}>{children}</AView></View>

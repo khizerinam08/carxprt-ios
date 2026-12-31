@@ -213,6 +213,9 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
   const due = locked ? undefined : cars.repeats.find((r) => r.car === cars.car?.id && r.kind === "visit" && r.book && r.next === NOW);
   useEffect(() => setPut(false), [due?.id]);
   const ping = usePing({ tasks: cars.tasks, fresh: freshFor(cars.car), car: cars.car?.id, needs, live: shown, host, talking, chat: chatty, onTasks: onTasks && !lock && !moving, moving, behind: !!until || booking || (!!due && !put) });
+  // it says so once: when something else takes its place, or you open a page or type, it's been seen
+  const todayUp = host && !!due && !put && !until && !booking && !ping.job, sawToday = useRef(false);
+  useEffect(() => { if (sawToday.current && !todayUp) setPut(true); sawToday.current = todayUp; }, [todayUp]);
   const arrive = useRef(() => {});
   arrive.current = () => { if (host && due && !until && !booking && !ping.job) setPut(true); ping.gone(); setPage(at); };
   useEffect(() => { if (!moving) return; if (ping.flying()) return arrive.current(); const t = setTimeout(() => arrive.current(), 400); return () => clearTimeout(t); }, [at, moving]);
