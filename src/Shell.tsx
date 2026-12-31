@@ -298,7 +298,7 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
 
       <AView style={[s.bar, { bottom: composerAt }, inset, lift]}>
         {onTasks && ended ? (
-          <Press scale={0.98} label="Pick a plan to start new tasks" onPress={() => cars.push({ k: "plans" })}><Glass style={s.composer} tint={C.bar}><G n="lock" size={20} color={C.grey} /><Text style={[s.input, { height: 22, lineHeight: 22, color: C.grey }]}>Pick a plan to start new tasks</Text></Glass></Press>
+          <Press scale={0.98} label="Pick a plan to start new tasks" onPress={() => cars.push({ k: "plans" })}><Glass style={[s.composer, { gap: 12, paddingHorizontal: 16 }]} tint={C.bar}><G n="lock" size={20} color={C.grey} /><Text style={[s.input, { height: 22, lineHeight: 22, color: twin("#80807E", "#9A9A9A") }]}>Pick a plan to start new tasks</Text><G n="mic" size={20} /></Glass></Press>
         ) : (
           <Glass style={s.composer} tint={C.bar}>
             <Press label="Add" onPress={() => setAddOpen((v) => !v)}><G n="add" size={24} /></Press>

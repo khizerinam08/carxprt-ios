@@ -8,27 +8,29 @@ import Svg from "react-native-svg";
 import { AView, Circle, View } from "./Box";
 import { CarHeader } from "./CarHeader";
 import { G, type GlyphName } from "./Glyph";
+import { Button } from "./MyCarCards";
 import { useIdeas } from "./Plan";
 import { Press } from "./Press";
 import { PLAN, bare, dayIn, lineOf, planOf, short, sorted, type Often } from "./repeats";
-import { bookedOn, stepOf, stopped, useCars, type Task } from "./store";
+import { bookedOn, stepOf, stopped, useCars, type Task, type TaskId } from "./store";
 import { JOBS, nameOf, nextFor } from "./Tasks";
-import { TasksEnded, type Props } from "./TasksEnded";
 import { C, twin, styled } from "./theme";
 import { EASE, T, u } from "./ui";
 
 /* Tasks (Figma 2250:11496 and 2250:11656, dark 2250:11978 and 2250:12138): plain rows on the page under two tabs.
    Now has what needs you, what it's doing, what it could start and what's done. Scheduled has what comes later: the visits
-   it booked and what it does again and again. A task is in one of the two, never both. */
+   it booked and what it does again and again. A task is in one of the two, never both.
+   Once the free trial has ended (2265:11495 and 2265:11629, dark 2265:11730 and 2265:11864) it all waits for a plan: Now keeps
+   what was under way, Scheduled keeps the dates, and only what's done still opens. */
 const GROUPS = [["needs", "Needs you"], ["running", "Running"], ["ready", "Ready to start"], ["done", "Done"]] as const;
-type Id = (typeof GROUPS)[number][0];
+type Id = (typeof GROUPS)[number][0] | "paused";
 type Coming = { id: string; often: Often; next: string; icon: GlyphName; t: string; sub: string; go: () => void };
 const MOVE = LinearTransition.duration(300), IN = FadeIn.duration(220), OUT = FadeOut.duration(160);
 
-export const Tasks = (p: Props) => (useCars().ended ? <TasksEnded {...p} /> : <List {...p} />);
+type Props = { active: boolean; bottom: number; onAdd: () => void; onOpen: (id: TaskId) => void; onStart: (id: TaskId) => void; onMenu: () => void; onCar: () => void; onCall: () => void; onPressIn: () => void; onPressOut: () => void };
 
-function List({ active, bottom, onAdd, onOpen, onStart, onMenu, onCar, onCall, onPressIn, onPressOut }: Props) {
-  const store = useCars(), { tasks, car, said, setSaid, sched } = store, full = !!car?.full;
+export function Tasks({ active, bottom, onAdd, onOpen, onStart, onMenu, onCar, onCall, onPressIn, onPressOut }: Props) {
+  const store = useCars(), { tasks, car, said, setSaid, sched, ended } = store, plans = () => store.push({ k: "plans" }), full = !!car?.full;
   const top = useSafeAreaInsets().top, still = useReducedMotion();
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const [later, setLater] = useState(false); // which tab
@@ -43,24 +45,28 @@ function List({ active, bottom, onAdd, onOpen, onStart, onMenu, onCar, onCall, o
   const list = car ? tasks : [], visits = list.filter((t) => bookedOn(t)), now = list.filter((t) => !bookedOn(t));
   const own = store.repeats.filter((r) => r.car === car?.id);
   // one it's on right now, or already booked, isn't also coming up
-  const repeats = own.filter((r) => ![...visits, ...now.filter((t) => t.state !== "done")].some((t) => planOf(t.id) === r.id));
+  // a paused form or check waits as its date; anything else it was on waits in Now
+  const paused = now.filter((t) => (t.state === "needs" || t.state === "running") && !own.some((r) => r.id === planOf(t.id) && r.kind !== "visit"));
+  const repeats = own.filter((r) => ![...visits, ...(ended ? paused : now.filter((t) => t.state !== "done"))].some((t) => planOf(t.id) === r.id));
   const coming = sorted<Coming>([
     ...visits.map((t): Coming => ({ id: `visit-${t.id}`, often: "Once", next: dayIn(t.line) ?? "", icon: JOBS[t.id].icon, t: nameOf(t), sub: short(dayIn(t.line) ?? ""), go: () => onOpen(t.id) })),
-    ...repeats.map((r) => ({ ...r, sub: lineOf(r), go: () => store.push({ k: "repeat", id: r.id }) })),
+    ...repeats.map((r) => ({ ...r, sub: ended ? `Was ${lineOf(r).replace("Every", "every")}` : lineOf(r), go: ended ? plans : () => store.push({ k: "repeat", id: r.id }) })),
   ]);
-  const groups = GROUPS.map(([id, name]) => ({ id, name, l: now.filter((t) => t.state === id) })).filter((g) => g.l.length);
+  const done = now.filter((t) => t.state === "done");
+  const groups: { id: Id; name: string; l: Task[] }[] = (ended ? [{ id: "paused" as const, name: "Paused", l: paused }, { id: "done" as const, name: "Done", l: done }] : GROUPS.map(([id, name]) => ({ id, name, l: now.filter((t) => t.state === id) }))).filter((g) => g.l.length);
   const ideas = useIdeas().filter((k) => !list.some((t) => planOf(t.id) === k)).slice(0, 4);
   const fold = (id: Id) => { if (id === "done" && folded.includes(id)) setTimeout(() => ref.current?.scrollToEnd({ animated: !still }), 60); /* bring it into view */ setFolded((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); };
 
   const row = (t: Task) => {
     const n = JOBS[t.id].steps.length, at = stepOf(t, n), r = own.find((x) => x.id === planOf(t.id));
-    const end = t.state === "needs" ? <Small t={nextFor(t)} main onPress={() => onOpen(t.id)} />
+    const end = ended ? (t.state === "running" ? <T s={14} lh={18} c={C.grey}>{at} of {n}</T> : null)
+      : t.state === "needs" ? <Small t={nextFor(t)} main onPress={() => onOpen(t.id)} />
       : t.state === "running" ? <T s={14} lh={18} c={C.grey}>{at} of {n}</T>
       : t.state === "ready" ? <Small t="Start" onPress={() => onStart(t.id)} />
       : !PLAN[planOf(t.id)] ? null
       : r ? <Press label={`Next one ${bare(r.next)}`} onPress={() => store.push({ k: "repeat", id: r.id })}><View style={{ height: 44, justifyContent: "center" }}><T s={14} lh={18} c={C.grey}>Next {bare(r.next)}</T></View></Press>
       : <Small t={stopped(t) ? "Schedule" : "Schedule next"} onPress={() => store.setArrange({ id: planOf(t.id), last: dayIn(t.line), canceled: stopped(t) })} />;
-    return <Row key={t.id} icon={t.state === "running" ? <Ring v={at / n} /> : JOBS[t.id].icon} t={nameOf(t)} sub={t.line} end={end} onPress={() => onOpen(t.id)} />;
+    return <Row key={t.id} icon={t.state === "running" ? <Ring v={at / n} /> : JOBS[t.id].icon} t={nameOf(t)} sub={t.line} end={end} onPress={ended && t.state !== "done" ? plans : () => onOpen(t.id)} />;
   };
 
   return (
@@ -72,6 +78,13 @@ function List({ active, bottom, onAdd, onOpen, onStart, onMenu, onCar, onCall, o
             return <Press key={t} outer={{ flex: 1 }} label={`${t}${on ? ", showing" : ""}`} onPress={() => turn(!!i)}><View style={[z.tab, { backgroundColor: on ? C.ink : C.surface }]}><T s={14} m lh={18} c={on ? C.onInk : C.ink}>{t}</T></View></Press>;
           })}
         </View>
+        {ended && (
+          <View style={{ marginTop: 32 }}>
+            <T s={20} m lh={24} accessibilityRole="header">{later ? "Your tasks are paused" : "Your free trial has ended"}</T>
+            <T lh={22} c={C.grey} style={{ marginTop: 4, marginBottom: 16 }}>{later ? "I saved your dates. Pick a plan to restart." : "Pick a plan and I’ll carry on."}</T>
+            <Button tone="main" h={48} label="See plans" onPress={plans} />
+          </View>
+        )}
         <AView key={later ? "later" : "now"} entering={still || !active ? undefined : IN} style={{ marginTop: later && coming.length ? 16 : 24 }}>
           <LayoutAnimationConfig skipEntering>
             {!later && groups.map((g, i) => {
@@ -84,16 +97,16 @@ function List({ active, bottom, onAdd, onOpen, onStart, onMenu, onCar, onCall, o
               );
             })}
             {!later && full && !folded.includes("done") && groups.some((g) => g.id === "done") && <AView key="history" layout={still ? undefined : MOVE} entering={IN}><Press label="See all history" outer={{ alignSelf: "flex-start" }} onPress={() => store.push({ k: "activity" })}><View style={{ height: 48, justifyContent: "center" }}><T s={14} m lh={18} style={{ textDecorationLine: "underline" }}>See all history</T></View></Press></AView>}
-            {!later && !groups.length && <Nothing key="empty" t="Nothing to do yet" sub={car ? "Ask me for something and it’ll show up here." : "Add your car and I’ll start looking after it."} />}
+            {!later && !groups.length && !ended && <Nothing key="empty" t="Nothing to do yet" sub={car ? "Ask me for something and it’ll show up here." : "Add your car and I’ll start looking after it."} />}
 
             {later && coming.map((r) => <AView key={r.id} layout={still ? undefined : MOVE} exiting={OUT}><Row icon={r.icon} t={r.t} sub={r.sub} onPress={r.go} /></AView>)}
-            {later && !coming.length && (
+            {later && !coming.length && !ended && (
               <View key="none">
                 <Nothing t="Nothing scheduled yet" sub={car ? "Tell me what comes around again and I’ll take care of it." : "Add your car first and I’ll take care of what comes around again."} />
                 {!!car && ideas.length > 0 && <View style={{ marginTop: 16 }}><Head t="Good ones to start with" />{ideas.map((k) => <Row key={k} icon={PLAN[k].icon} t={PLAN[k].t} sub={PLAN[k].tip} onPress={() => store.setArrange({ id: k })} />)}</View>}
               </View>
             )}
-            {later && !!car && <AView key="add" layout={still ? undefined : MOVE} style={{ marginTop: coming.length || ideas.length ? 16 : 24 }}><Press scale={0.98} label="Add something to repeat" onPress={onAdd}><View style={z.add}><G n="add" size={14} /><T m lh={22}>Add something to repeat</T></View></Press></AView>}
+            {later && !!car && !ended && <AView key="add" layout={still ? undefined : MOVE} style={{ marginTop: coming.length || ideas.length ? 16 : 24 }}><Press scale={0.98} label="Add something to repeat" onPress={onAdd}><View style={z.add}><G n="add" size={14} /><T m lh={22}>Add something to repeat</T></View></Press></AView>}
           </LayoutAnimationConfig>
         </AView>
       </ScrollView>
