@@ -2,8 +2,9 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRef, useState, type ReactNode } from "react";
-import { Keyboard, StyleSheet, TextInput } from "react-native";
+import { Keyboard, StyleSheet, TextInput, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
+import { MenuView } from "@expo/ui/community/menu";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "./Box";
 import { G, type GlyphName } from "./Glyph";
@@ -15,7 +16,7 @@ import { initials, useCars, type Me } from "./store";
 import { C, F, styled, twin } from "./theme";
 import { H1, T, TopBar, u, useTop } from "./ui";
 
-/* Settings, your account and deleting it (Figma 2270:11495 and 2270:11613, 2150:11322, 2150:11431). Notifications, Privacy and data,
+/* Settings, your account and deleting it (Figma 2275:11495 and 2275:11703, its menu is iOS's own, 2150:11322, 2150:11431). Notifications, Privacy and data,
    Units, Help and About aren't designed yet, so those rows don't open anything. */
 
 export function Face({ size, s }: { size: number; s: number }) {
@@ -38,19 +39,20 @@ function Screen({ children }: { children: ReactNode }) {
 }
 const Card = ({ children, style }: { children: ReactNode; style?: object }) => <View style={[z.card, style]}>{children}</View>;
 const Two = ({ a, b }: { a: string; b: string }) => <View style={{ flex: 1, gap: 2 }}><T m lh={22} numberOfLines={1}>{a}</T><T s={14} lh={18} c={C.grey} numberOfLines={1}>{b}</T></View>;
-const Row = ({ icon, t, v, line }: { icon: GlyphName; t: string; v?: string; line?: boolean }) => (
-  <Press label={v ? `${t}, ${v}` : t} scale={0.98}><View style={[u.row, { height: line ? 53 : 52, gap: 12 }, line && z.line]}><G n={icon} size={20} /><T m lh={22} style={{ flex: 1 }}>{t}</T>{v && <T lh={22} c={C.grey}>{v}</T>}<G n="next" size={16} /></View></Press>
+// `menu`: it opens a menu, not a page
+const Line = ({ icon, t, v, line, menu }: { icon: GlyphName; t: string; v?: string; line?: boolean; menu?: boolean }) => (
+  <View style={[u.row, { height: line ? 53 : 52, gap: 12 }, line && z.line]}><G n={icon} size={20} /><T m lh={22} style={{ flex: 1 }}>{t}</T>{v && <T lh={22} c={C.grey}>{v}</T>}{menu ? <G n="choose" size={16} color={C.grey} /> : <G n="next" size={16} />}</View>
 );
+const Row = (p: { icon: GlyphName; t: string; v?: string; line?: boolean }) => <Press label={p.v ? `${p.t}, ${p.v}` : p.t} scale={0.98}><Line {...p} /></Press>;
 
-function LookCard() {
-  const look = useLook();
+// iOS's own menu. The row's width is set here, since the menu sizes itself to what's inside it
+function LookRow() {
+  const look = useLook(), now = look ?? "System", { width } = useWindowDimensions(), w = width - 76;
   return (
-    <Card style={{ paddingTop: 6, paddingBottom: 18 }}>
-      <View style={[u.row, { height: 52, gap: 12 }]}><G n="appearance" size={20} /><T m lh={22}>Appearance</T></View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {LOOKS.map((l) => <Press key={l} label={l} selected={l === look} outer={{ flex: 1 }} onPress={() => setLook(l)}><View style={[z.look, l === look && { backgroundColor: C.ink }]}><T s={14} m lh={18} c={l === look ? C.onInk : C.ink}>{l}</T></View></Press>)}
-      </View>
-    </Card>
+    <MenuView style={{ width: w, height: 53 }} actions={LOOKS.map((l) => ({ id: l, title: l, state: l === now ? "on" as const : "off" as const }))}
+      onPressAction={({ nativeEvent: { event } }) => { setTimeout(() => setLook(event as (typeof LOOKS)[number]), 250); /* the menu closes first */ }}>
+      <View accessible accessibilityRole="button" accessibilityLabel={`Appearance, ${now}`} style={{ width: w }}><Line icon="appearance" t="Appearance" v={now} line menu /></View>
+    </MenuView>
   );
 }
 
@@ -70,8 +72,7 @@ export function Settings({ onCustomize, onSignOut }: { onCustomize: () => void; 
         <Press label="Account" scale={0.98} onPress={() => push({ k: "account" })}><Card style={z.tall}><Face size={44} s={16} /><Two a={me.name} b={me.email} /><G n="next" size={16} /></Card></Press>
         <Card style={z.tall}><Two a={name} b={line} /><Press label="Manage" onPress={() => push({ k: "subscription" })}><View style={z.manage}><T s={14} m lh={18} c={C.onInk}>Manage</T></View></Press></Card>
         {car && <Press label={`Customize your ${car.name}`} scale={0.98} onPress={onCustomize}><Card style={z.tall}><G n="adjust" size={20} /><Two a={`Customize your ${car.name}`} b="Bookings, paperwork and driving" /><G n="next" size={16} /></Card></Press>}
-        <LookCard />
-        <Card style={{ paddingVertical: 6 }}><Row icon="reminder" t="Notifications" /><Row line icon="lock" t="Privacy and data" /><Row line icon="mileage" t="Units" v="Miles" /></Card>
+        <Card style={{ paddingVertical: 6 }}><Row icon="reminder" t="Notifications" /><Row line icon="lock" t="Privacy and data" /><LookRow /><Row line icon="mileage" t="Units" v="Miles" /></Card>
         <Card style={{ paddingVertical: 6 }}><Row icon="help" t="Help and feedback" /><Row line icon="info" t="About CarXprt" /></Card>
         <Button label="Sign out" onPress={onSignOut} />
       </View>
@@ -145,7 +146,6 @@ const z = styled(() => StyleSheet.create({
   tall: { height: 74, flexDirection: "row", alignItems: "center", gap: 12 },
   line: { borderTopWidth: 1, borderColor: C.div },
   manage: { height: 36, borderRadius: 18, backgroundColor: C.ink, paddingHorizontal: 16, justifyContent: "center" },
-  look: { height: 44, borderRadius: 14, borderCurve: "continuous", backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
   tile: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
   photo: { height: 36, borderRadius: 18, backgroundColor: C.surface, paddingHorizontal: 16, justifyContent: "center" },
   btn: { height: 48, borderRadius: 14, borderCurve: "continuous", backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
