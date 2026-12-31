@@ -6,7 +6,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { G } from "./Glyph";
 import { useCars } from "./store";
-import { C, TASKS } from "./theme";
+import { C, TASKS, styled, twin } from "./theme";
 import { CarPic, T, picRatio } from "./ui";
 
 /* The one car (Figma 1913:8066 "the car shrinks on scroll and opens on tap"). It sits above the pages and never
@@ -138,7 +138,7 @@ export function CarStage({ stage, x }: { stage: Stage; x: SharedValue<number> })
   );
 }
 
-const z = StyleSheet.create({
+const z = styled(() => StyleSheet.create({
   name: { position: "absolute", left: 0, top: 0, width: 300, height: 32, alignItems: "center" },
-  pill: { position: "absolute", left: 0, top: 0, height: 30, borderRadius: 13, backgroundColor: "rgba(250,250,250,0.86)", borderWidth: StyleSheet.hairlineWidth, borderColor: C.surface, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } },
-});
+  pill: { position: "absolute", left: 0, top: 0, height: 30, borderRadius: 13, backgroundColor: twin("rgba(250,250,250,0.86)", "rgba(28,28,28,0.86)"), borderWidth: StyleSheet.hairlineWidth, borderColor: C.surface, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } },
+}));

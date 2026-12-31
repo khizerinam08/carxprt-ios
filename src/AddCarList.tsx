@@ -1,15 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { AView, View, TextInput } from "./Box";
 import { Check, Plus, Search } from "./sheetIcons";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { GestureDetector, ScrollView, usePanGesture } from "react-native-gesture-handler";
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Rect, Stop } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { Chev, Grid, MakeLogo, TrimGrid, f, isTaycan, title, type Draft, type Step, type StepProps } from "./AddCarKit";
 import { Press } from "./Press";
-import { C, F } from "./theme";
+import { C, F, twin, styled } from "./theme";
 import { Btn, CarPic, EASE, Panel, Pill, Slider, T, u } from "./ui";
 
 /* Add a car from a list (Figma B1 to B3b): the car waits under a cover until you've said what it is */
@@ -45,24 +46,24 @@ export function CoverStage({ step, d }: { step: Step; d: Draft }) {
   const cover = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ translateY: -46 * p.value }, { scaleY: 1 + 0.06 * p.value }] }));
   const car = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2) }));
   return (
-    <Animated.View entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} pointerEvents="none" style={StyleSheet.absoluteFill}>
+    <AView entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={{ position: "absolute", left: 0, right: 0, top: insets.top + 90, height: 44, alignItems: "center", justifyContent: "center" }}>
-        {off ? <Animated.View key="name" entering={FadeIn.duration(260)}><T s={24} m lh={30}>{title(d)}</T></Animated.View>
+        {off ? <AView key="name" entering={FadeIn.duration(260)}><T s={24} m lh={30}>{title(d)}</T></AView>
           : step === "trim" ? (
-            <Animated.View key="picked" entering={FadeIn.duration(220)} style={{ flexDirection: "row", gap: 8 }}>
+            <AView key="picked" entering={FadeIn.duration(220)} style={{ flexDirection: "row", gap: 8 }}>
               {[d.make, d.year, d.model].map((t) => <Pill key={t} label={t} h={32} bg={C.surface} icon={<Check size={14} color={C.ink} strokeWidth={2.25} />} />)}
-            </Animated.View>
+            </AView>
           ) : (
-            <Animated.View key={d.make} entering={FadeIn.duration(220)} style={s.make}>
+            <AView key={d.make} entering={FadeIn.duration(220)} style={s.make}>
               <View style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><MakeLogo make={d.make} size={28} /></View><T s={15} m>{d.make}</T>
-            </Animated.View>
+            </AView>
           )}
       </View>
       <View style={{ position: "absolute", left: 0, right: 0, top: insets.top + 150, height: 210 }}>
-        <Animated.View style={[s.mid, car]}><CarPic img="taycan" w={Math.min(370, width - 32)} /></Animated.View>
-        <Animated.View style={[s.mid, cover]}><CarPic img="cover" w={Math.min(374, width - 28)} /></Animated.View>
+        <AView style={[s.mid, car]}><CarPic img="taycan" w={Math.min(370, width - 32)} /></AView>
+        <AView style={[s.mid, cover]}><CarPic img="cover" w={Math.min(374, width - 28)} /></AView>
       </View>
-    </Animated.View>
+    </AView>
   );
 }
 
@@ -76,7 +77,7 @@ export function Makes({ d, set, go }: StepProps) {
       <Grid n={3} gap={14}>
         {[...(all ? MAKES.slice(8) : MAKES.slice(0, 8)), all ? "Back" : "All makes"].map((m) => (
           <Press key={m} scale={0.96} label={m === "Back" ? "First makes" : m} onPress={() => (MODELS[m] ? pick(m) : setAll(!all))}>
-            <View style={[f.option, { height: 64, justifyContent: "center", paddingHorizontal: 4 }, d.make === m && { backgroundColor: C.ink }]}><T s={15} m lh={20} c={d.make === m ? "#FFF" : C.ink} numberOfLines={1}>{m}</T></View>
+            <View style={[f.option, { height: 64, justifyContent: "center", paddingHorizontal: 4 }, d.make === m && { backgroundColor: C.ink }]}><T s={15} m lh={20} c={d.make === m ? C.onInk : C.ink} numberOfLines={1}>{m}</T></View>
           </Press>
         ))}
       </Grid>
@@ -93,7 +94,7 @@ export function Models({ d, set, go }: StepProps) {
       <Grid n={2} gap={14}>
         {MODELS[d.make].map((m) => (
           <Press key={m} scale={0.97} label={m} onPress={() => { set({ model: m, trim: m === "Taycan" ? "4S" : "" }); go(m === "Taycan" ? "trim" : "color"); }}>
-            <View style={[f.option, { height: 62 }, d.model === m && { backgroundColor: C.ink }]}><T s={17} m lh={22} c={d.model === m ? "#FFF" : C.ink}>{m}</T>{d.model === m && <Check size={18} color={C.lime} strokeWidth={2} />}</View>
+            <View style={[f.option, { height: 62 }, d.model === m && { backgroundColor: C.ink }]}><T s={17} m lh={22} c={d.model === m ? C.onInk : C.ink}>{m}</T>{d.model === m && <Check size={18} color={C.onInkLime} strokeWidth={2} />}</View>
           </Press>
         ))}
       </Grid>
@@ -181,7 +182,7 @@ export function Mix({ set, back }: StepProps) {
       <T s={14} c={C.grey}>What’s it called?</T>
       <View style={[f.field, { paddingLeft: 12, gap: 12 }]}>
         <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: mixed }} />
-        <TextInput value={name} onChangeText={setName} accessibilityLabel="Color name" placeholder="Frozen Blue, matte wrap" placeholderTextColor="#6E6E6E" returnKeyType="done" style={f.input} />
+        <TextInput value={name} onChangeText={setName} accessibilityLabel="Color name" placeholder="Frozen Blue, matte wrap" placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} returnKeyType="done" style={f.input} />
       </View>
       <Btn label="Use this color" onPress={() => { set({ hex: mixed, color: name.trim() || "Frozen Blue, matte wrap" }); back(); }} />
     </View>
@@ -207,7 +208,7 @@ export function SearchModels({ set, go }: StepProps) {
               const name = `${c.model} ${c.trim}`.trim(), taycan = c.model === "Taycan";
               return (
                 <Press key={c.make + name} scale={0.98} label={name} onPress={() => { set({ ...c, year, trimOk: true }); go("color"); }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 14, height: 70, borderTopWidth: i ? 1 : 0, borderColor: "#E6E6E6" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 14, height: 70, borderTopWidth: i ? 1 : 0, borderColor: twin("#E6E6E6", "#3B3B3B") }}>
                     <View style={{ width: 92, alignItems: "center" }}><CarPic img={taycan ? "taycan" : "cover"} w={taycan ? 92 : 84} /></View>
                     <View style={{ flex: 1, gap: 2 }}><T m lh={20}>{name}</T><T s={13} lh={18} c={C.grey}>{year} {c.make}</T></View><Chev />
                   </View>
@@ -221,8 +222,8 @@ export function SearchModels({ set, go }: StepProps) {
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   mid: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   make: { height: 42, borderRadius: 21, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 14 },
   typing: { marginLeft: 72, marginRight: 16, height: 44, borderRadius: 22, backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.ink, flexDirection: "row", alignItems: "center", paddingHorizontal: 16 },
-});
+}));

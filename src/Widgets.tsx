@@ -1,16 +1,18 @@
+import { AView, View } from "./Box";
 import { Check, Plus, X, Zap } from "./sheetIcons";
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, useWindowDimensions } from "react-native";
 import { GestureDetector, ScrollView, usePanGesture } from "react-native-gesture-handler";
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
+import { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { G, type GlyphName } from "./Glyph";
 import { Sheet } from "./Overlays";
 import { Press } from "./Press";
+import { mon, useEvents } from "./Calendar";
 import { isEv, num, useCars } from "./store";
-import { C, F, SPRING } from "./theme";
-import { Art, TRACK } from "./Art";
+import { C, F, SPRING, styled, twin } from "./theme";
+import { Art } from "./Art";
 import { Btn, T, u } from "./ui";
 
 /* Home's widgets (Figma 1870:7397): each comes in four sizes, connected or not. Small is half a row, wide is a whole
@@ -85,6 +87,7 @@ type Words = {
 };
 function useWords(id: WidgetId, on: On): Words {
   const { car, push, ended, due } = useCars();
+  const next3 = useEvents().filter((e) => !e.done && e.y * 400 + e.m * 32 + e.d >= 2026 * 400 + 10 * 32 + 17).slice(0, 3).map((e) => `${mon(e.m)} ${e.d}`);
   const make = car?.make ?? "your car", ev = !car || isEv(car), miles = car?.miles ?? null;
   const connect = () => push(car ? { k: "add", link: car.id } : { k: "add", route: "connect" });
   const driving = () => push(car ? { k: "driving", id: car.id } : { k: "add" });
@@ -98,7 +101,7 @@ function useWords(id: WidgetId, on: On): Words {
     case "range": return { icon: "place", label: "Est. range", v: "214", unit: "mi", sub: "10 driving days", subL: "About 10 driving days", no: { ...link, sub: "See how far I can go" } };
     case "odometer": return { icon: "mileage", label: "Odometer", v: num(mi), unit: "mi", sub: `${num(next - mi)} mi to service`, subL: `${num(next - mi)} mi to next service`, no: { t: "No mileage yet", sub: "Type it in, or add a receipt", btn: "Add mileage", go: driving } };
     case "week": return { icon: "trip", label: "This week", v: "142", unit: "mi", no: { ...link, sub: "See my miles each day" } };
-    case "upcoming": return { icon: "bookedDate", label: "Upcoming", v: "20k service", s: 28, sub: ended ? "Jan 20 · 9:00 AM" : "Nov 17 · 9:00 AM", subL: ended ? "Jan 20 · 9:00 AM · Porsche FTL" : "Nov 17 · 9:00 AM · Porsche FTL", tap: on.calendar, art: { dates: ended ? ["Jan 20", "Jan 26", "Feb 2"] : ["Nov 17", "Dec 3", "Dec 10"] }, no: { t: "No events yet", sub: "I’ll only book times you’re free", btn: "Add calendar", wide: "Connect calendar", go: on.calendar } };
+    case "upcoming": return { icon: "bookedDate", label: "Upcoming", v: "20k service", s: 28, sub: ended ? "Jan 20 · 9:00 AM" : "Nov 17 · 9:00 AM", subL: ended ? "Jan 20 · 9:00 AM · Porsche FTL" : "Nov 17 · 9:00 AM · Porsche FTL", tap: on.calendar, art: { dates: ended ? ["Jan 20", "Jan 26", "Feb 2"] : next3 }, no: { t: "No events yet", sub: "I’ll only book times you’re free", btn: "Add calendar", wide: "Connect calendar", go: on.calendar } };
     case "lock": return { icon: "lock", label: "Doors and windows", short: "Doors", v: "All locked", subL: "Checked 2 min ago", no: { ...link, sub: "See if I’m locked" } };
     case "charging": return { icon: "flash", label: "Charging", v: "Unplugged", s: 28, sub: "78% · limit 80%", subL: "78% now · limit 80%", no: { ...link, sub: "See when I’ll be charged" } };
     case "efficiency": return { icon: "highway", label: "Efficiency", v: "2.9", unit: "mi/kWh", subL: "This week", no: { ...link, t: "No trips yet", sub: "Starts once I’m connected" } };
@@ -121,7 +124,7 @@ export const Num = ({ v, unit, s = 32, top }: { v: string; unit?: string; s?: nu
   </View>
 );
 export const Sub = ({ children, top }: { children: string; top: number }) => <View style={{ position: "absolute", left: 20, right: 12, top }}><T s={14} lh={18} c={C.grey} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{children}</T></View>;
-export const Plus36 = ({ size = 36 }: { size?: number }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><Plus size={size * 0.5} color="#FFF" strokeWidth={size > 30 ? 2 : 2.4} /></View>;
+export const Plus36 = ({ size = 36 }: { size?: number }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><Plus size={size * 0.5} color={C.onInk} strokeWidth={size > 30 ? 2 : 2.4} /></View>;
 
 const STEPS = ["Booked", "Done", "Invoice", "Filed"];
 // the large card asks for one thing at a time; when that's done it moves on to the next
@@ -137,14 +140,14 @@ function NeedsYou({ width, on }: { width: number; on: On }) {
     <>
       <CardLabel icon="list" t="Needs you" />
       <Press label="See all tasks" onPress={on.onIt} outer={{ position: "absolute", right: 12, top: 12 }}><View style={{ padding: 8 }}><T s={14} lh={18} c={C.grey}>{n + 1} of 2</T></View></Press>
-      <Animated.View key={n} entering={FadeIn.duration(260)} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <AView key={n} entering={FadeIn.duration(260)} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Num v={title} s={28} top={48} /><Sub top={84}>{sub}</Sub>
-        <View style={{ position: "absolute", left: x(0), top: 133, width: x(3) - x(0), height: 4, borderRadius: 2, backgroundColor: TRACK }} /><View style={{ position: "absolute", left: x(0), top: 133, width: x(now) - x(0), height: 4, backgroundColor: C.ink }} />
+        <View style={{ position: "absolute", left: x(0), top: 133, width: x(3) - x(0), height: 4, borderRadius: 2, backgroundColor: C.track }} /><View style={{ position: "absolute", left: x(0), top: 133, width: x(now) - x(0), height: 4, backgroundColor: C.ink }} />
         {steps.map((t, i) => {
           const d = i < now ? 24 : i === now ? 28 : 16;
-          return <View key={t} style={{ position: "absolute", left: x(i) - 40, top: 121, width: 80, alignItems: "center" }}><View style={{ height: 28, justifyContent: "center" }}><View style={[{ width: d, height: d, borderRadius: d / 2, alignItems: "center", justifyContent: "center", backgroundColor: i < now ? C.ink : i === now ? C.lime : C.surface }, i >= now && { borderWidth: 2, borderColor: C.ink }]}>{i < now && <Check size={14} color="#FFF" strokeWidth={2.5} />}</View></View><T s={14} m={i === now} lh={18} c={i === now ? C.ink : C.grey} style={{ marginTop: 8 }}>{t}</T></View>;
+          return <View key={t} style={{ position: "absolute", left: x(i) - 40, top: 121, width: 80, alignItems: "center" }}><View style={{ height: 28, justifyContent: "center" }}><View style={[{ width: d, height: d, borderRadius: d / 2, alignItems: "center", justifyContent: "center", backgroundColor: i < now ? C.ink : i === now ? C.lime : C.surface }, i >= now && { borderWidth: 2, borderColor: i === now ? C.radioOn : C.ink }]}>{i < now && <Check size={14} color={C.onInk} strokeWidth={2.5} />}</View></View><T s={14} m={i === now} lh={18} c={i === now ? C.ink : C.grey} style={{ marginTop: 8 }}>{t}</T></View>;
         })}
-      </Animated.View>
+      </AView>
       <View style={{ position: "absolute", left: 20, right: 20, bottom: 20 }}><Btn r={18} label={btn} onPress={() => (n && ended ? push({ k: "plans" }) : setBusy(true))} /></View>
     </>
   );
@@ -208,7 +211,7 @@ export function AddWidgetsSheet({ w: ws }: { w: Widgets }) {
   const sheetH = 440 + insets.bottom;
   return (
     <>
-      <Sheet open={ws.sheet} onClose={() => ws.setSheet(false)} bg="#EEEEEE">
+      <Sheet open={ws.sheet} onClose={() => ws.setSheet(false)} bg={C.bg}>
         <View style={{ paddingTop: 14, paddingBottom: insets.bottom + 12, gap: 14 }}>
           <View style={{ paddingHorizontal: 20, gap: 4 }}>
             <View style={u.between}><T s={20} m lh={24}>Add widgets</T>
@@ -216,7 +219,7 @@ export function AddWidgetsSheet({ w: ws }: { w: Widgets }) {
             <T s={14} lh={18} c={C.grey}>Tap Add, or hold a widget and drag it onto your page</T>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-            {KINDS.map((k) => <Press key={k} label={k} onPress={() => { setKind(k); setPage(0); }}><View style={[w.kind, kind === k && { backgroundColor: C.ink }]}><T s={14} m lh={18} c={kind === k ? "#FFF" : C.ink}>{k}</T></View></Press>)}
+            {KINDS.map((k) => <Press key={k} label={k} onPress={() => { setKind(k); setPage(0); }}><View style={[w.kind, kind === k && { backgroundColor: C.ink }]}><T s={14} m lh={18} c={kind === k ? C.onInk : C.ink}>{k}</T></View></Press>)}
           </ScrollView>
           <ScrollView key={kind} horizontal showsHorizontalScrollIndicator={false} snapToInterval={CW + 12} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
             onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / (CW + 12)))} scrollEventThrottle={32}>
@@ -228,16 +231,16 @@ export function AddWidgetsSheet({ w: ws }: { w: Widgets }) {
                     <View pointerEvents="none" style={{ height: 208 }}><WidgetBody id={c.id} size="square" preview w={CW} /></View>
                   </Grab>
                   <Press scale={0.98} label={on ? `${c.name} added` : `Add ${c.name}`} onPress={() => (on ? ws.remove(c.id) : ws.add(c.id))}>
-                    <View style={[w.add, on && { backgroundColor: C.surface }]}><T m lh={22} c={on ? C.ink : "#FFF"}>{on ? "Added" : "Add"}</T>{on ? <Check size={16} color={C.ink} strokeWidth={2.25} /> : <Plus size={16} color="#FFF" strokeWidth={2.25} />}</View>
+                    <View style={[w.add, on && { backgroundColor: C.surface }]}><T m lh={22} c={on ? C.ink : C.onInk}>{on ? "Added" : "Add"}</T>{on ? <Check size={16} color={C.ink} strokeWidth={2.25} /> : <Plus size={16} color={C.onInk} strokeWidth={2.25} />}</View>
                   </Press>
                 </View>
               );
             })}
           </ScrollView>
-          <View style={[u.row, { justifyContent: "center", gap: 6 }]}>{list.map((c, i) => <View key={c.id} style={{ width: i === page ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === page ? C.ink : "#C8C8C8" }} />)}</View>
+          <View style={[u.row, { justifyContent: "center", gap: 6 }]}>{list.map((c, i) => <View key={c.id} style={{ width: i === page ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === page ? C.ink : twin("#C8C8C8", "#484848") }} />)}</View>
         </View>
       </Sheet>
-      {held && <Animated.View pointerEvents="none" style={[w.ghost, ghost]}><WidgetBody id={held} size="square" preview w={CW} /></Animated.View>}
+      {held && <AView pointerEvents="none" style={[w.ghost, ghost]}><WidgetBody id={held} size="square" preview w={CW} /></AView>}
     </>
   );
 }
@@ -250,13 +253,13 @@ function Grab({ off, dim, x, y, up, onHold, onDrop, children }: { off: boolean; 
   });
   return <GestureDetector gesture={pan}><View style={{ opacity: dim ? 0.35 : 1 }}>{children}</View></GestureDetector>;
 }
-export const AddedPill = () => <View style={w.pill}><Text style={{ ...F.medium, fontSize: 14, lineHeight: 18, color: C.ink }}>Added</Text></View>;
+export const AddedPill = () => <View style={w.pill}><Text style={{ ...F.medium, fontSize: 14, lineHeight: 18, color: C.onLime }}>Added</Text></View>;
 
-const w = StyleSheet.create({
+const w = styled(() => StyleSheet.create({
   card: { flex: 1, backgroundColor: C.surface, borderRadius: 36, borderCurve: "continuous", overflow: "hidden" },
   x: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
   kind: { height: 34, borderRadius: 17, backgroundColor: C.surface, paddingHorizontal: 14, justifyContent: "center" },
   add: { height: 44, borderRadius: 22, backgroundColor: C.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   ghost: { position: "absolute", left: 0, top: 0, width: CW, height: 208, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } },
   pill: { position: "absolute", right: 12, top: 12, backgroundColor: C.lime, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
-});
+}));

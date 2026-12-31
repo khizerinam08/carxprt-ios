@@ -1,16 +1,17 @@
+import { AView, View } from "./Box";
 import { ChevronLeft, Navigation, Plus, Search, Star, Wrench, X } from "./sheetIcons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Keyboard, Pressable, StyleSheet, TextInput, useWindowDimensions } from "react-native";
 import { GestureDetector, ScrollView, usePanGesture } from "react-native-gesture-handler";
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDecay, withTiming } from "react-native-reanimated";
+import { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDecay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { Chev, f } from "./AddCarKit";
 import { CityMap } from "./CityMap";
 import { Press } from "./Press";
-import { C, F } from "./theme";
-import { Bottom, Btn, Round, SOFT, T, u } from "./ui";
+import { C, F, twin, styled } from "./theme";
+import { Bottom, Btn, Round, T, u } from "./ui";
 
 /* Find a service center on the map (Figma 1099:8353, 8484 and "add your own"): drag the map, tap a rating, search
    by name, or put your own pin down. */
@@ -32,7 +33,7 @@ const DROP = "M26 62C26 62 4 40.5 4 25.5C4 12.5 13.8 3 26 3C38.2 3 48 12.5 48 25
 export const Stars = ({ p }: { p: Place }) => (
   <View style={[u.row, { gap: 5 }]}><T s={14} m lh={18}>{p.rating}</T><Star size={14} color={C.ink} fill={C.lime} strokeWidth={1.5} /><T s={14} lh={18} c={C.grey}>{p.reviews} Google reviews · {p.mi} mi</T></View>
 );
-const Grab = ({ children }: { children: ReactNode }) => <View><View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "#D0D0D0", marginBottom: 16 }} />{children}</View>;
+const Grab = ({ children }: { children: ReactNode }) => <View><View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: twin("#D0D0D0", "#484848"), marginBottom: 16 }} />{children}</View>;
 
 export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Place) => void }) {
   const { width: W, height: H } = useWindowDimensions();
@@ -68,36 +69,36 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
   const map = useAnimatedStyle(() => ({ transform: [{ translateX: ox.value }, { translateY: oy.value }] }));
   const pin = (
     <View style={{ width: 52, height: 64, alignItems: "center" }}>
-      <Svg width={52} height={64} style={StyleSheet.absoluteFill}><Path d={DROP} fill={C.ink} stroke="#FFF" strokeWidth={2} /></Svg>
-      <View style={{ marginTop: 14 }}><Wrench size={22} color={C.lime} strokeWidth={2} /></View>
+      <Svg width={52} height={64} style={StyleSheet.absoluteFill}><Path d={DROP} fill={C.ink} stroke={twin("#FFF", C.onInk)} strokeWidth={2} /></Svg>
+      <View style={{ marginTop: 14 }}><Wrench size={22} color={C.onInkLime} strokeWidth={2} /></View>
     </View>
   );
   const s0 = SPOTS[sel];
   const sheetId = adding ? "add" : listing ? "list" : "one";
   const field = (label: string, v: string, ph: string, on: (t: string) => void, num?: boolean) => (
-    <View style={{ gap: 8 }}><T s={14} lh={18} c={C.grey}>{label}</T><View style={f.field}><TextInput value={v} onChangeText={on} placeholder={ph} placeholderTextColor="#6E6E6E" keyboardType={num ? "phone-pad" : "default"} accessibilityLabel={label} returnKeyType="done" style={f.input} /></View></View>
+    <View style={{ gap: 8 }}><T s={14} lh={18} c={C.grey}>{label}</T><View style={f.field}><TextInput value={v} onChangeText={on} placeholder={ph} placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} keyboardType={num ? "phone-pad" : "default"} accessibilityLabel={label} returnKeyType="done" style={f.input} /></View></View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#EAEAE8", overflow: "hidden" }}>
+    <View style={{ flex: 1, backgroundColor: twin("#EAEAE8", "#333333"), overflow: "hidden" }}>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[{ position: "absolute", width: MAP_W, height: MAP_H }, map]}>
+        <AView style={[{ position: "absolute", width: MAP_W, height: MAP_H }, map]}>
           <CityMap />
           <View style={[s.me, { left: ME.x - 24, top: ME.y - 24 }]}><View style={s.meDot} /></View>
           {!adding && SPOTS.map((p, i) => i === sel ? (
-            <Animated.View key={p.name} entering={FadeIn.duration(180)} pointerEvents="none" style={{ position: "absolute", left: p.x - 26, top: p.y - 62 }}>{pin}</Animated.View>
+            <AView key={p.name} entering={FadeIn.duration(180)} pointerEvents="none" style={{ position: "absolute", left: p.x - 26, top: p.y - 62 }}>{pin}</AView>
           ) : (!listing || hits.some((h) => h.i === i)) && (
             <Pressable key={p.name} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.rating} stars`} onPress={() => { Keyboard.dismiss(); setSel(i); }} style={[s.rate, { left: p.x - 28, top: p.y - 15 }]}>
               <T s={13} m lh={16}>{p.rating}</T><Star size={12} color={C.ink} fill={C.lime} strokeWidth={1.5} />
             </Pressable>
           ))}
-        </Animated.View>
+        </AView>
       </GestureDetector>
 
       {adding && (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(140)} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: focusY - 62 - 52, alignItems: "center", gap: 16 }}>
-          <View style={s.tip}><T s={14} m lh={18} c="#FFF">Move the map to place the pin</T></View>{pin}
-        </Animated.View>
+        <AView entering={FadeIn.duration(220)} exiting={FadeOut.duration(140)} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: focusY - 62 - 52, alignItems: "center", gap: 16 }}>
+          <View style={s.tip}><T s={14} m lh={18} c={C.onInk}>Move the map to place the pin</T></View>{pin}
+        </AView>
       )}
 
       <View style={[s.top, { top: insets.top + 8 }]}>
@@ -105,13 +106,13 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
         {!adding && (
           <View style={s.search}>
             <Search size={18} color={C.ink} strokeWidth={2} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Search by name or area" placeholderTextColor="#6E6E6E" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search service centers" style={[f.input, { height: 44 }]} />
+            <TextInput value={q} onChangeText={setQ} placeholder="Search by name or area" placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} autoCorrect={false} returnKeyType="search" accessibilityLabel="Search service centers" style={[f.input, { height: 44 }]} />
             {q ? <Press label="Clear search" onPress={() => setQ("")}><X size={18} color={C.ink} strokeWidth={2} /></Press> : null}
           </View>
         )}
       </View>
 
-      <Bottom id={sheetId} pad={10} car={<View style={{ position: "absolute", right: 16, top: -60 }}><Press label="Show where I am" onPress={() => flyTo(ME.x, ME.y)}><View style={[u.round, s.locate]}><Navigation size={18} color={C.ink} strokeWidth={2} /></View></Press></View>}>
+      <Bottom onMap id={sheetId} pad={10} car={<View style={{ position: "absolute", right: 16, top: -60 }}><Press label="Show where I am" onPress={() => flyTo(ME.x, ME.y)}><View style={[u.round, s.locate]}><Navigation size={18} color={C.ink} strokeWidth={2} /></View></Press></View>}>
         {adding ? (
           <Grab>
             <View style={{ gap: 14 }}>
@@ -130,7 +131,7 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
                 <Press key={p.name} scale={0.98} label={`Pick ${p.name}`} onPress={() => setSel(i)}>
                   <View style={[s.hit, sel === i && { backgroundColor: C.surface, borderColor: C.ink }]}>
                     <View style={{ flex: 1, gap: 3 }}><T m lh={20}>{p.name}</T><T s={13} lh={18} c={C.grey}>{p.city}</T><Stars p={p} /></View>
-                    <View style={[s.radio, sel === i && { backgroundColor: C.ink, borderWidth: 0 }]}>{sel === i && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.lime }} />}</View>
+                    <View style={[s.radio, sel === i && { backgroundColor: C.radioOn, borderWidth: 0 }]}>{sel === i && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.lime }} />}</View>
                   </View>
                 </Press>
               ))}
@@ -149,14 +150,14 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
     </View>
   );
 }
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   top: { position: "absolute", left: 16, right: 16, flexDirection: "row", gap: 12 },
   search: { flex: 1, height: 44, borderRadius: 22, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   rate: { position: "absolute", width: 56, height: 30, borderRadius: 15, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  me: { position: "absolute", width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(26,26,26,0.14)", alignItems: "center", justifyContent: "center" },
-  meDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, borderWidth: 3, borderColor: "#FFF" },
+  me: { position: "absolute", width: 48, height: 48, borderRadius: 24, backgroundColor: twin("rgba(26,26,26,0.14)", "rgba(242,242,242,0.16)"), alignItems: "center", justifyContent: "center" },
+  meDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, borderWidth: 3, borderColor: twin("#FFF", C.onInk) },
   locate: { width: 44, height: 44, borderRadius: 22, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   tip: { height: 36, borderRadius: 18, backgroundColor: C.ink, justifyContent: "center", paddingHorizontal: 16 },
-  hit: { borderRadius: 16, backgroundColor: SOFT, borderWidth: 1.5, borderColor: SOFT, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: "#D5D5D5", backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
-});
+  hit: { borderRadius: 16, backgroundColor: C.soft, borderWidth: 1.5, borderColor: C.soft, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: C.edge, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
+}));

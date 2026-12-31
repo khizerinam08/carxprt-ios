@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Text, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import Animated, { FadeIn, scrollTo, useAnimatedKeyboard, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 import { Image } from "expo-image";
+import { AView, View } from "./Box";
 import type { Msg, Pic } from "./Agent";
+import { scheduleOnRN } from "react-native-worklets";
 import { Card } from "./Cards";
 import { Typing, s } from "./Intro";
 import { PullHint, usePull } from "./Pull";
@@ -11,7 +13,7 @@ import { C, F } from "./theme";
 /* The conversation on Home: you write on the right in lime, the car answers on the left in grey,
    after a beat of typing dots, word by word like ChatGPT or Claude. Front-end only: answers are canned. */
 
-type Props = { msgs: Msg[]; typing: boolean; streamId: number | null; bottom: number; top: number; onPrev?: () => void; rise: boolean };
+type Props = { msgs: Msg[]; typing: boolean; streamId: number | null; bottom: number; over: number; onAway: (v: boolean) => void; back: number; top: number; onPrev?: () => void; rise: boolean };
 
 // one spring for both the list and the message, so the message travels in a single smooth arc
 const RISE = { damping: 24, stiffness: 190, mass: 0.9 };
@@ -22,7 +24,7 @@ const SETTLE = { damping: 16, stiffness: 130, mass: 1 };
    nothing below it to scroll into. `end` is how much taller the talk is than the screen: below zero it's pushed down
    to the composer, above zero it's scrolled. One spring moves it, so short and long chats behave the same. */
 const GAP = 16; // between the newest message and the composer
-export function Chat({ msgs, typing, streamId, bottom, top, onPrev, rise }: Props) {
+export function Chat({ msgs, typing, streamId, bottom, over, onAway, back, top, onPrev, rise }: Props) {
   const ref = useAnimatedRef<Animated.ScrollView>();
   const { height: winH } = useWindowDimensions();
   // pulling past the top brings the conversation before this one back above it
@@ -42,7 +44,7 @@ export function Chat({ msgs, typing, streamId, bottom, top, onPrev, rise }: Prop
   const kbRoom = useAnimatedStyle(() => ({ height: room.value }));
   const push = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, -end.value) + up.value }] }));
   useAnimatedReaction(() => Math.max(0, end.value) + room.value, (to, was) => { if (stick.value && to !== was) scrollTo(ref, 0, to, false); });
-  const settle = () => { "worklet"; stick.value = y.value >= Math.max(0, end.value) + room.value - 60; };
+  const settle = () => { "worklet"; stick.value = y.value >= Math.max(0, end.value) + room.value - 80; }; // a little more than the banner takes
   const onScroll = useAnimatedScrollHandler({ onScroll: (e) => { y.value = e.contentOffset.y; }, onBeginDrag: () => { stick.value = false; drag.value = true; }, onEndDrag: (e) => { letGo(e.contentOffset.y); settle(); }, onMomentumEnd: settle });
 
   const head = useRef(msgs[0]?.id);
@@ -62,6 +64,11 @@ export function Chat({ msgs, typing, streamId, bottom, top, onPrev, rise }: Prop
     end.value = first || !stick.value ? to : withSpring(to, RISE);
   };
   const last = msgs[msgs.length - 1];
+  // a booking that's counting down: when its ring scrolls out of sight, the banner counts instead
+  const clock = msgs.reduce((x, m) => (m.card === "count" ? m.id : x), -1), spot = useSharedValue(-1);
+  useAnimatedReaction(() => { const at = spot.value - y.value + Math.max(0, -end.value) + 40; return spot.value >= 0 && (at < top - 20 || at > winH - bottom - room.value); }, (out, was) => { if (out !== was) scheduleOnRN(onAway, out); });
+  useEffect(() => () => onAway(false), []);
+  useEffect(() => { if (!back) return; stick.value = false; ref.current?.scrollTo({ y: Math.max(0, spot.value - top - 12), animated: true }); }, [back]);
   // at is the new message's place in the list; ty is its own offset, started at the composer
   const onSent = (at: number, ty: SharedValue<number>) => {
     stick.value = true;
@@ -70,12 +77,12 @@ export function Chat({ msgs, typing, streamId, bottom, top, onPrev, rise }: Prop
   };
 
   return (
-    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
+    <AView entering={FadeIn.duration(220)} style={{ flex: 1 }}>
       <Animated.ScrollView ref={ref} style={{ flex: 1 }} onScroll={onScroll} scrollEventThrottle={16} onLayout={(e) => { view.current = e.nativeEvent.layout.height; fit(); }}
         keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" alwaysBounceVertical showsVerticalScrollIndicator={false} scrollIndicatorInsets={{ top }}>
-        <Animated.View style={push}>
-          <View style={{ paddingHorizontal: 28, paddingTop: top, paddingBottom: bottom + GAP }} onLayout={(e) => { const was = tall.current; tall.current = e.nativeEvent.layout.height; fit(was); }}>
-            {onPrev && <View style={{ marginTop: -24, marginBottom: 16 }}><PullHint y={y} full={full} onPress={older} /></View>}
+        <AView style={push}>
+          <View style={{ paddingHorizontal: 28, paddingTop: top, paddingBottom: bottom + over + GAP }} onLayout={(e) => { const was = tall.current; tall.current = e.nativeEvent.layout.height; fit(was); }}>
+            {onPrev && <View style={{ marginTop: -32, marginBottom: 8 }}><PullHint y={y} full={full} onPress={older} /></View>}
             {msgs.map((m, i) => {
               // 24 between turns, 10 between the parts of one answer (a line and its card), as in Figma
               const gap = i === 0 ? 0 : m.from === "car" && msgs[i - 1].from === "car" ? 10 : 24;
@@ -83,18 +90,18 @@ export function Chat({ msgs, typing, streamId, bottom, top, onPrev, rise }: Prop
               // your message measures its own place in the list, so it carries the gap itself
               if (m.from === "me") return <Mine key={m.id} gap={gap} text={m.text} pic={m.pic} rise={m.id === last?.id} onSent={onSent} />;
               return (
-                <View key={m.id} style={{ marginTop: gap }}>
-                  {m.card ? <Animated.View entering={FadeIn.duration(260)}><Card id={m.id} kind={m.card} /></Animated.View>
+                <View key={m.id} style={{ marginTop: gap }} onLayout={m.id === clock ? (e) => { spot.value = e.nativeEvent.layout.y; } : undefined}>
+                  {m.card ? <AView entering={FadeIn.duration(260)}><Card id={m.id} kind={m.card} /></AView>
                     : <Reply text={m.text ?? ""} stream={m.id === streamId} />}
                 </View>
               );
             })}
             {typing && <View style={{ marginTop: 24 }}><Typing /></View>}
           </View>
-        </Animated.View>
-        <Animated.View style={kbRoom} />
+        </AView>
+        <AView style={kbRoom} />
       </Animated.ScrollView>
-    </Animated.View>
+    </AView>
   );
 }
 
@@ -110,11 +117,11 @@ function Mine({ text, pic, rise, onSent, gap }: { gap: number; text?: string; pi
     op.value = withTiming(1, { duration: 120 });
   };
   return (
-    <Animated.View onLayout={onLayout} style={[pic && !text ? { alignSelf: "flex-end" } : [s.bubble, s.mine, pic && { gap: 16, borderRadius: 31 }], { marginTop: gap }, style]}>
+    <AView onLayout={onLayout} style={[pic && !text ? { alignSelf: "flex-end" } : [s.bubble, s.mine, pic && { gap: 16, borderRadius: 31 }], { marginTop: gap }, style]}>
       {/* a photo you sent: in the bubble above its caption (Figma 915:8434), or on its own (985:8398) */}
       {pic && <Image source={require("../assets/img/brake-photo.png")} style={text ? { width: 243, height: 200, borderRadius: 24 } : { width: 241, height: 140, borderRadius: 24 }} contentFit="cover" />}
-      {text ? <Text style={s.text}>{text}</Text> : null}
-    </Animated.View>
+      {text ? <Text style={[s.text, { color: C.onLime }]}>{text}</Text> : null}
+    </AView>
   );
 }
 

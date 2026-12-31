@@ -1,13 +1,14 @@
 import { Image } from "expo-image";
+import { AView, View } from "./Box";
 import { Check, ChevronLeft, ChevronRight, Plus, Settings } from "./sheetIcons";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { G } from "./Glyph";
 import { Glass } from "./Glass";
 import { Press } from "./Press";
-import { C, F } from "./theme";
+import { C, F, twin, styled } from "./theme";
 import { useLift } from "./ui";
 
 /* Connectors (Figma 988:8287): what CarXprt reads from. The ones you've linked sit on top;
@@ -49,10 +50,10 @@ export function Connectors({ onBack }: { onBack: () => void }) {
           <Header title="Connected" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
             {linked.map((c) => (
-              <Animated.View key={c.id} entering={FadeIn.duration(250)} layout={LinearTransition}>
+              <AView key={c.id} entering={FadeIn.duration(250)} layout={LinearTransition}>
                 <Logo c={c} />
-                <View style={s.tick}><Check size={12} color={C.lime} strokeWidth={3} /></View>
-              </Animated.View>
+                <View style={s.tick}><Check size={12} color={C.onInkLime} strokeWidth={3} /></View>
+              </AView>
             ))}
           </View>
         </View>
@@ -60,10 +61,10 @@ export function Connectors({ onBack }: { onBack: () => void }) {
           const items = g.items.filter((c) => !has(c.id) && c.name.toLowerCase().includes(q.trim().toLowerCase()));
           if (!items.length) return null;
           return (
-            <Animated.View key={g.title} layout={LinearTransition} style={{ gap: 6 }}>
+            <AView key={g.title} layout={LinearTransition} style={{ gap: 6 }}>
               <Header title={g.title} />
               {items.map((c) => (
-                <Animated.View key={c.id} layout={LinearTransition} style={s.row}>
+                <AView key={c.id} layout={LinearTransition} style={s.row}>
                   <Logo c={c} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.name}>{c.name}</Text>
@@ -72,15 +73,15 @@ export function Connectors({ onBack }: { onBack: () => void }) {
                   <Press label={`Connect ${c.name}`} onPress={() => setLinked((l) => [...l, c])}>
                     <View style={s.add}><Plus size={20} color={C.ink} strokeWidth={2} /></View>
                   </Press>
-                </Animated.View>
+                </AView>
               ))}
-            </Animated.View>
+            </AView>
           );
         })}
       </ScrollView>
-      <Animated.View style={[{ position: "absolute", left: 16, right: 16, bottom: insets.bottom + 4 }, lift]}>
-        <Glass style={s.search} tint="rgba(255,255,255,0.5)"><G n="search" size={20} /><TextInput value={q} onChangeText={setQ} placeholder="Search connectors" placeholderTextColor="#9E9E9E" style={s.input} />{!!q && <Press label="Clear" onPress={() => setQ("")}><G n="close" size={16} /></Press>}</Glass>
-      </Animated.View>
+      <AView style={[{ position: "absolute", left: 16, right: 16, bottom: insets.bottom + 4 }, lift]}>
+        <Glass style={s.search} tint={C.bar}><G n="search" size={20} /><TextInput value={q} onChangeText={setQ} placeholder="Search connectors" placeholderTextColor={twin("#9E9E9E", "#9A9A9A")} style={s.input} />{!!q && <Press label="Clear" onPress={() => setQ("")}><G n="close" size={16} /></Press>}</Glass>
+      </AView>
     </View>
   );
 }
@@ -97,7 +98,7 @@ function Logo({ c }: { c: Conn }) {
   return <View style={s.logo}><Image source={c.logo} style={{ width: 40, height: 40 }} contentFit="contain" /></View>;
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   search: { height: 48, borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   input: { ...F.regular, flex: 1, fontSize: 16, color: C.ink, height: 48 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 24 },
@@ -107,9 +108,9 @@ const s = StyleSheet.create({
   h: { ...F.medium, fontSize: 20, lineHeight: 26, color: C.ink },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
   logo: { width: 52, height: 52, borderRadius: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  mark: { ...F.medium, fontSize: 18, color: C.ink },
+  mark: { ...F.medium, fontSize: 18, color: C.onLime },
   tick: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: C.ink, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: C.bg },
   name: { ...F.medium, fontSize: 17, lineHeight: 22, color: C.ink },
   sub: { ...F.regular, fontSize: 14, lineHeight: 19, color: C.grey },
   add: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
-});
+}));

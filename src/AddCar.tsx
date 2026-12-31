@@ -5,17 +5,18 @@ import {
 } from "./sheetIcons";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Keyboard, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
+import { Keyboard, StyleSheet, useWindowDimensions } from "react-native";
+import { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { AView, View, TextInput } from "./Box";
 import { Chev, Head, LinkRow, MakeLogo, Page, TAYCAN, TrimGrid, isTaycan, trimOf, type Draft, type Step, type StepProps } from "./AddCarKit";
 import { Colors, CoverStage, Makes, Mix, Models, SearchModels, Trim } from "./AddCarList";
 import { Bought, Connect, Done, Drive, Imported, Miles, Share, Zip } from "./AddCarDetails";
 import { Press } from "./Press";
 import { num, useCars, type Route } from "./store";
-import { C, F } from "./theme";
-import { BG, Bottom, Btn, CarPic, H1, Panel, Pill, SOFT, T, Tick, TopBar, u, useTop } from "./ui";
+import { C, F, twin, styled } from "./theme";
+import { Bottom, Btn, CarPic, H1, Panel, Pill, T, Tick, TopBar, u, useTop } from "./ui";
 
 /* Add a car (Figma 1102:8287): four ways in (a photo, a document, the car's own app, a list), then a few optional
    details, and the car is in. The camera, the document reading and the plate lookup are played with sample pictures.
@@ -94,12 +95,12 @@ export function AddCar({ route, link, onClose, onAnalyse, onSetup }: { route?: R
     : step === "miles" || step === "drive" || step === "zip" || step === "bought" ? <Pill label="Skip" h={44} bg={C.surface} onPress={next} /> : undefined;
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
       {cam && <CameraStage key="cam" step={step} onShutter={() => go("confirm")} />}
       {cover && <CoverStage key="cover" step={step} d={d} />}
       {cam && (
         <Bottom key="cam-sheet" id={step} pad={step === "confirm" ? 100 : 20}
-          car={step === "confirm" ? <Animated.View key="car" entering={FadeIn.duration(320)} style={s.sheetCar}><CarPic img="taycan" w={330} /></Animated.View> : undefined}>
+          car={step === "confirm" ? <AView key="car" entering={FadeIn.duration(320)} style={s.sheetCar}><CarPic img="taycan" w={330} /></AView> : undefined}>
           {step === "camera" ? <NoCar {...p} /> : step === "confirm" ? <IsThisIt {...p} onYes={afterCar} onNo={() => backTo("camera")} /> : <Fix {...p} />}
         </Bottom>
       )}
@@ -108,7 +109,7 @@ export function AddCar({ route, link, onClose, onAnalyse, onSetup }: { route?: R
           {step === "make" ? <Makes {...p} /> : step === "model" ? <Models {...p} /> : step === "trim" ? <Trim {...p} /> : step === "color" ? <Colors {...p} onDone={colorDone} /> : <Mix {...p} />}
         </Bottom>
       )}
-      {!cam && !cover && <Animated.View key={step} entering={stepIn} exiting={FadeOut.duration(140)} style={StyleSheet.absoluteFill}>{screen()}</Animated.View>}
+      {!cam && !cover && <AView key={step} entering={stepIn} exiting={FadeOut.duration(140)} style={StyleSheet.absoluteFill}>{screen()}</AView>}
       {step !== "done" && <TopBar dark={cam} onBack={back} Icon={step === "camera" || step === "confirm" ? X : undefined} label={hist.length > 1 ? "Back" : "Close add a car"} right={right} />}
     </View>
   );
@@ -149,9 +150,9 @@ function Start({ go }: StepProps) {
           <Press scale={0.97} outer={{ flex: 1 }} label="Upload a doc" onPress={() => go("upload")}>
             <View style={s.way}>
               <View style={s.wayPic}>
-                <View style={{ width: 92, height: 100, borderRadius: 10, backgroundColor: SOFT, paddingHorizontal: 10, paddingTop: 12 }}>
+                <View style={{ width: 92, height: 100, borderRadius: 10, backgroundColor: C.soft, paddingHorizontal: 10, paddingTop: 12 }}>
                   <Bar w={34} h={6} c={C.ink} /><Bar w={72} mt={8} /><Bar w={60} mt={6} />
-                  <View style={{ height: 20, marginTop: 6, borderRadius: 5, backgroundColor: C.lime, justifyContent: "center", paddingHorizontal: 6 }}><T s={11} m lh={13}>VIN</T></View>
+                  <View style={{ height: 20, marginTop: 6, borderRadius: 5, backgroundColor: C.lime, justifyContent: "center", paddingHorizontal: 6 }}><T s={11} m lh={13} c={C.onLime}>VIN</T></View>
                   <Bar w={72} mt={8} /><Bar w={46} mt={6} />
                 </View>
               </View>
@@ -193,34 +194,34 @@ function CameraStage({ step, onShutter }: { step: Step; onShutter: () => void })
   // the plate's place in the photo, wherever the photo lands on this screen
   const k = Math.max(W / 402, H / 874), ox = (W - 402 * k) / 2, oy = (H - 874 * k) / 2;
   return (
-    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(220)} style={StyleSheet.absoluteFill}>
+    <AView entering={FadeIn.duration(260)} exiting={FadeOut.duration(220)} style={StyleSheet.absoluteFill}>
       <StatusBar style="light" />
       <Image source={require("../assets/img/garage.jpg")} style={StyleSheet.absoluteFill} contentFit="cover" />
       <LinearGradient colors={["rgba(26,26,26,0.75)", "rgba(26,26,26,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 260 }} />
       {step === "camera" ? (
-        <Animated.View key="look" entering={FadeIn.duration(200)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <AView key="look" entering={FadeIn.duration(200)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 64, right: 64, gap: 6 }}>
             <T s={28} m lh={34} c="#FFF" center numberOfLines={1} adjustsFontSizeToFit>Point at your car</T>
             <T s={15} lh={20} c="#FFF" center>The plate, the VIN or the whole car</T>
           </View>
           {found && (
-            <Animated.View entering={FadeIn.duration(240)} pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <AView entering={FadeIn.duration(240)} pointerEvents="none" style={StyleSheet.absoluteFill}>
               <View style={{ position: "absolute", left: 258 * k + ox, top: 388 * k + oy }}><Brackets w={92 * k} h={52 * k} l={16} r={10} /></View>
-              <View style={[s.found, { left: 228 * k + ox, top: 450 * k + oy }]}><Check size={14} color={C.ink} strokeWidth={2.25} /><T s={13} m lh={16}>Found your plate</T></View>
-            </Animated.View>
+              <View style={[s.found, { left: 228 * k + ox, top: 450 * k + oy }]}><Check size={14} color={C.onLime} strokeWidth={2.25} /><T s={13} m lh={16} c={C.onLime}>Found your plate</T></View>
+            </AView>
           )}
           <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 174, alignItems: "center" }}>
             <Press label="Take photo" onPress={shoot}><View style={s.shutter}><View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#FFF" }} /></View></Press>
           </View>
-        </Animated.View>
-      ) : <Animated.View key="dim" entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(26,26,26,0.45)" }]} />}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFF" }, flashStyle]} />
-    </Animated.View>
+        </AView>
+      ) : <AView key="dim" entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(26,26,26,0.45)" }]} />}
+      <AView pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFF" }, flashStyle]} />
+    </AView>
   );
 }
 function Flash() {
   const [on, setOn] = useState(false);
-  return <Press label="Flash" onPress={() => setOn(!on)}><View style={[u.round, { width: 44, height: 44, borderRadius: 22, backgroundColor: on ? C.lime : "rgba(26,26,26,0.5)" }]}><Zap size={20} color={on ? C.ink : "#FFF"} strokeWidth={2} /></View></Press>;
+  return <Press label="Flash" onPress={() => setOn(!on)}><View style={[u.round, { width: 44, height: 44, borderRadius: 22, backgroundColor: on ? C.lime : "rgba(26,26,26,0.5)" }]}><Zap size={20} color={on ? C.onLime : "#FFF"} strokeWidth={2} /></View></Press>;
 }
 function NoCar({ go }: StepProps) {
   const ways: [LucideIcon, string, Step][] = [[ImageIcon, "Use a photo", "confirm"], [Plug, "Connect it", "connect"], [KeyboardIcon, "Type it in", "type"]];
@@ -230,7 +231,7 @@ function NoCar({ go }: StepProps) {
       <View style={{ flexDirection: "row", gap: 10 }}>
         {ways.map(([Icon, t, to]) => (
           <Press key={t} outer={{ flex: 1 }} label={t} onPress={() => go(to)}>
-            <View style={{ height: 78, borderRadius: 16, backgroundColor: SOFT, alignItems: "center", justifyContent: "center", gap: 8 }}><Icon size={24} color={C.ink} strokeWidth={1.75} /><T s={14} m lh={18}>{t}</T></View>
+            <View style={{ height: 78, borderRadius: 16, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", gap: 8 }}><Icon size={24} color={C.ink} strokeWidth={1.75} /><T s={14} m lh={18}>{t}</T></View>
           </Press>
         ))}
       </View>
@@ -281,7 +282,7 @@ function TypePlate({ d, set, go, vin }: StepProps) {
       <View style={[s.plate, { width: Math.min(width - 40, vin ? 362 : 300) }]}>
         <T s={14} m lh={18} c={C.grey}>{vin ? "VIN" : d.state.toUpperCase()}</T>
         <TextInput autoFocus value={v} onChangeText={(t) => setV(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} spellCheck={false} maxLength={vin ? 17 : 8} returnKeyType="search" onSubmitEditing={find}
-          accessibilityLabel={vin ? "VIN" : "Plate"} placeholder={vin ? "WP0AC2Y15RSA04821" : "ABC 1234"} placeholderTextColor="#C9C9C9" selectionColor={C.ink}
+          accessibilityLabel={vin ? "VIN" : "Plate"} placeholder={vin ? "WP0AC2Y15RSA04821" : "ABC 1234"} placeholderTextColor={twin("#C9C9C9", "#9A9A9A")} selectionColor={C.ink}
           style={{ ...F.medium, fontSize: vin ? 26 : 54, color: C.ink, textAlign: "center", width: "100%", height: 66, padding: 0 }} />
       </View>
       {vin ? <T s={14} lh={18} c={C.grey} center style={{ marginTop: 16 }}>17 letters and numbers. It’s on your insurance card.</T> : (
@@ -311,7 +312,7 @@ function Looking({ d, set, swap, vin }: StepProps) {
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 60 }}>
       <CarPic img="taycan" w={Math.min(370, width - 32)} style={{ opacity: 0.35 }} />
       <T s={24} m lh={30} style={{ marginTop: 56 }}>{vin ? "Looking up your VIN" : `Looking up ${d.plate}`}</T>
-      <View style={{ width: 200, height: 6, borderRadius: 3, backgroundColor: "#D6D6D6", marginTop: 20, overflow: "hidden" }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: C.ink }, bar]} /></View>
+      <View style={{ width: 200, height: 6, borderRadius: 3, backgroundColor: "#D6D6D6", marginTop: 20, overflow: "hidden" }}><AView style={[{ height: 6, borderRadius: 3, backgroundColor: C.ink }, bar]} /></View>
       <T s={15} lh={20} c={C.grey} style={{ marginTop: 18 }}>This takes a few seconds.</T>
       <View style={{ position: "absolute", left: 20, right: 20, bottom: insets.bottom + 14 }}><Btn tone="white" label="Pick it from a list instead" onPress={() => swap("make")} /></View>
     </View>
@@ -326,8 +327,8 @@ function NoPlate({ d, go, swap, setVin }: StepProps) {
         <View style={{ gap: 12 }}>
           <T s={28} m lh={34}>I can’t find that plate</T><T lh={22} c={C.grey}>Check the letters and the state, or try another way.</T>
           <Btn label="Fix the plate" onPress={() => { setVin(false); swap("type"); }} />
-          <LinkRow Icon={KeyboardIcon} t="Type the VIN" sub="On your insurance card" bg={SOFT} onPress={() => { setVin(true); go("type"); }} />
-          <LinkRow Icon={List} t="Pick it from a list" sub="Make, model, color" bg={SOFT} onPress={() => go("make")} />
+          <LinkRow Icon={KeyboardIcon} t="Type the VIN" sub="On your insurance card" bg={C.soft} onPress={() => { setVin(true); go("type"); }} />
+          <LinkRow Icon={List} t="Pick it from a list" sub="Make, model, color" bg={C.soft} onPress={() => go("make")} />
         </View>
       </Bottom>
     </View>
@@ -340,12 +341,12 @@ const DOC: [string, string][] = [["VIN", "WP0AC2Y15RSA04821"], ["PLATE", "TYC 48
 function RegDoc({ k, marks }: { k: number; marks?: boolean }) {
   return (
     <View style={{ width: 116 * k, height: 152 * k, borderRadius: 7.7 * k, backgroundColor: "#FFF", borderWidth: 1, borderColor: "#DCDCDC" }}>
-      <T s={6.2 * k} m lh={7.5 * k} style={{ position: "absolute", left: 9 * k, top: 8 * k }}>VIRGINIA</T>
-      <T s={5.4 * k} lh={6.5 * k} c={C.grey} style={{ position: "absolute", left: 9 * k, top: 17 * k }}>Vehicle registration</T>
+      <T s={6.2 * k} m lh={7.5 * k} c="#1A1A1A" style={{ position: "absolute", left: 9 * k, top: 8 * k }}>VIRGINIA</T>
+      <T s={5.4 * k} lh={6.5 * k} c="#5C5C5C" style={{ position: "absolute", left: 9 * k, top: 17 * k }}>Vehicle registration</T>
       {DOC.map(([l, v], i) => (
         <View key={l} style={[{ position: "absolute", left: 6 * k, top: (28.5 + i * 21) * k, width: 103.5 * k, height: 19.5 * k, borderRadius: 3.9 * k, justifyContent: "center", paddingHorizontal: 3 * k },
-          marks && (i === 3 ? { borderWidth: 1.5, borderStyle: "dashed", borderColor: C.ink, paddingHorizontal: 3 * k - 1.5 } : { backgroundColor: C.lime })]}>
-          <T s={4.3 * k} lh={5.4 * k} c={C.grey}>{l}</T><T s={6.2 * k} m lh={8 * k} numberOfLines={1}>{v}</T>
+          marks && (i === 3 ? { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#1A1A1A", paddingHorizontal: 3 * k - 1.5 } : { backgroundColor: C.lime })]}>
+          <T s={4.3 * k} lh={5.4 * k} c="#5C5C5C">{l}</T><T s={6.2 * k} m lh={8 * k} c="#1A1A1A" numberOfLines={1}>{v}</T>
         </View>
       ))}
     </View>
@@ -358,7 +359,7 @@ function UploadDoc({ go }: StepProps) {
       <H1>Upload something with your car on it</H1>
       <View style={{ height: 296, borderRadius: 24, backgroundColor: C.surface, marginTop: 20, alignItems: "center", overflow: "hidden" }}>
         <View style={{ width: 362, height: 202 }}>
-          <View style={{ position: "absolute", left: 88, top: 34, width: 96, height: 128, borderRadius: 8, backgroundColor: SOFT, borderWidth: 1, borderColor: "#DCDCDC", transform: [{ rotate: "-10deg" }], padding: 10 }}>
+          <View style={{ position: "absolute", left: 88, top: 34, width: 96, height: 128, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderColor: "#DCDCDC", transform: [{ rotate: "-10deg" }], padding: 10 }}>
             <T s={7} m lh={9}>INSURANCE</T>{[70, 48, 70, 48].map((w, i) => <Bar key={i} w={w} h={5} c="#DCDCDC" mt={i ? 9 : 11} />)}
           </View>
           <View style={{ position: "absolute", left: 204, top: 60, width: 104, height: 104, borderRadius: 10, backgroundColor: "#DCDCDC", transform: [{ rotate: "9deg" }], alignItems: "center", justifyContent: "center" }}><CarPic img="taycan" w={94} /></View>
@@ -394,22 +395,22 @@ function Reading({ swap }: StepProps) {
   const file = (Icon: LucideIcon, t: string, done: boolean, line: boolean) => (
     <View key={t} style={{ height: 68, flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 16, paddingRight: 18 }}>
       {line && <View style={[u.hair, { position: "absolute", left: 16, right: 16, top: 0 }]} />}
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" }}><Icon size={20} color={C.ink} strokeWidth={2} /></View>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><Icon size={20} color={C.ink} strokeWidth={2} /></View>
       <View style={{ flex: 1, gap: done ? 2 : 10 }}>
         <T m>{t}</T>
-        {done ? <T s={13} c={C.grey}>1 page · done</T> : <View style={{ height: 5, borderRadius: 3, backgroundColor: "#E1E1E1", overflow: "hidden", marginRight: 12 }}><Animated.View style={[{ height: 5, borderRadius: 3, backgroundColor: C.ink }, bar]} /></View>}
+        {done ? <T s={13} c={C.grey}>1 page · done</T> : <View style={{ height: 5, borderRadius: 3, backgroundColor: twin("#E1E1E1", "#484848"), overflow: "hidden", marginRight: 12 }}><AView style={[{ height: 5, borderRadius: 3, backgroundColor: C.ink }, bar]} /></View>}
       </View>
-      {done ? <Tick /> : <Press label={`Remove ${t}`} onPress={() => (t.startsWith("Bill") ? setMore(false) : setCut(true))}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" }}><X size={12} color={C.ink} strokeWidth={2} /></View></Press>}
+      {done ? <Tick /> : <Press label={`Remove ${t}`} onPress={() => (t.startsWith("Bill") ? setMore(false) : setCut(true))}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><X size={12} color={C.ink} strokeWidth={2} /></View></Press>}
     </View>
   );
   return (
     <Page>
       <Head t="Reading your files" sub="You can add more while I read." />
-      <View style={{ height: 270, borderRadius: 24, backgroundColor: "#E1E1E1", marginTop: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <View style={{ height: 270, borderRadius: 24, backgroundColor: twin("#E1E1E1", "#484848"), marginTop: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
         <RegDoc k={1.552} />
-        <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: -50 }, beam]}>
+        <AView style={[{ position: "absolute", left: 0, right: 0, top: -50 }, beam]}>
           <LinearGradient colors={["rgba(231,248,82,0)", "rgba(231,248,82,0.75)"]} style={{ height: 70 }} /><View style={{ height: 3, backgroundColor: C.lime }} />
-        </Animated.View>
+        </AView>
       </View>
       <Panel style={{ marginTop: 16 }}>{file(FileText, "Registration.pdf", true, false)}{!cut && file(FileText, "Insurance card.jpg", false, true)}{more && file(FileText, "Bill of sale.pdf", false, true)}</Panel>
       {!more && <View style={{ marginTop: 16 }}><Btn tone="white" label="Add another file" onPress={() => setMore(true)} /></View>}
@@ -431,7 +432,7 @@ function Found({ d, set, go, onDone }: StepProps & { onDone: () => void }) {
   return (
     <Page foot={<Btn label="Looks right" onPress={() => { if (!d.milesOk) save(); onDone(); }} />}>
       <H1>Check what I found</H1>
-      <View style={{ height: 196, borderRadius: 24, backgroundColor: "#E1E1E1", marginTop: 16, alignItems: "center", overflow: "hidden" }}><View style={{ position: "absolute", top: -48 }}><RegDoc k={2.155} marks /></View></View>
+      <View style={{ height: 196, borderRadius: 24, backgroundColor: twin("#E1E1E1", "#484848"), marginTop: 16, alignItems: "center", overflow: "hidden" }}><View style={{ position: "absolute", top: -48 }}><RegDoc k={2.155} marks /></View></View>
       <Panel style={{ marginTop: 16 }}>
         {row("VIN", "WP0AC2Y15RSA04821", "Matches a 2024 Taycan 4S", <Tick />)}
         {row("Plate", "TYC 4821 · Virginia", "Same car as the VIN", <Tick />, { line: true })}
@@ -460,14 +461,14 @@ function ConfirmDoc({ d, go, onYes, onNo }: StepProps & { onYes: () => void; onN
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   camBtn: { position: "absolute", right: 16, bottom: 16, width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" },
   way: { height: 186, borderRadius: 28, backgroundColor: C.surface, paddingHorizontal: 16, paddingTop: 20, gap: 2 },
   wayPic: { height: 100, marginBottom: 12, alignItems: "center", justifyContent: "center" },
-  brand: { width: 56, height: 56, borderRadius: 28, backgroundColor: SOFT, borderWidth: 3, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
+  brand: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.soft, borderWidth: 3, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
   shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
   found: { position: "absolute", height: 28, borderRadius: 14, backgroundColor: C.lime, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12 },
   sheetCar: { position: "absolute", left: 0, right: 0, top: -64, alignItems: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   plate: { alignSelf: "center", height: 142, marginTop: 26, borderRadius: 20, borderWidth: 3, borderColor: C.ink, backgroundColor: C.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-});
+}));

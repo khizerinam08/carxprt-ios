@@ -1,15 +1,14 @@
 import { Image } from "expo-image";
+import { AView, View } from "./Box";
 import { Check } from "./sheetIcons";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
+import { StyleSheet, Text } from "react-native";
+import { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { Press } from "./Press";
-import { C, F } from "./theme";
+import { C, F, styled } from "./theme";
 
 /* The first chat (Figma 904:18975): the car introduces itself and asks to connect Carfax */
 
-export const INTRO_BG = "#EEEEEE";
-export const BUBBLE = "rgba(224,224,224,0.82)";
 
 // `waiting`: nobody has written yet, so the car's typing dots sit under the Carfax card
 export function IntroMessages({ waiting }: { waiting: boolean }) {
@@ -23,7 +22,7 @@ export function IntroMessages({ waiting }: { waiting: boolean }) {
   return (
     <>
       <View style={[s.bubble, s.mine]}>
-        <Text style={s.text}>Hi Sam! I’m your Taycan. I keep track of service, costs and paperwork, so you don’t have to.</Text>
+        <Text style={[s.text, { color: C.onLime }]}>Hi John! I’m your Taycan. I keep track of service, costs and paperwork, so you don’t have to.</Text>
       </View>
 
       <View style={{ gap: 8 }}>
@@ -70,20 +69,20 @@ function Dot({ delay }: { delay: number }) {
     o.value = withDelay(delay, withRepeat(withSequence(withTiming(1, { duration: 360 }), withTiming(0.45, { duration: 360 })), -1));
   }, []);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[s.dot, a]} />;
+  return <AView style={[s.dot, a]} />;
 }
 
-export const s = StyleSheet.create({
-  bubble: { maxWidth: 275, padding: 16, borderRadius: 31, backgroundColor: BUBBLE, alignSelf: "flex-start" },
+export const s = styled(() => StyleSheet.create({
+  bubble: { maxWidth: 275, padding: 16, borderRadius: 31, backgroundColor: C.bubble, alignSelf: "flex-start" },
   mine: { alignSelf: "flex-end", backgroundColor: C.lime },
   text: { ...F.regular, fontSize: 16, lineHeight: 22, color: C.ink },
-  connector: { padding: 16, gap: 24, borderRadius: 31, backgroundColor: BUBBLE },
+  connector: { padding: 16, gap: 24, borderRadius: 31, backgroundColor: C.bubble },
   logo: { width: 56, height: 56, borderRadius: 16, backgroundColor: C.surface, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  name: { ...F.medium, fontSize: 18, lineHeight: 24, color: "#000" },
+  name: { ...F.medium, fontSize: 18, lineHeight: 24, color: C.black },
   desc: { ...F.regular, fontSize: 12, lineHeight: 16, color: C.grey },
   link: { textDecorationLine: "underline" },
   connect: { height: 42, borderRadius: 16, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  connectText: { ...F.medium, fontSize: 16, lineHeight: 22, color: "#000" },
-  typing: { alignSelf: "flex-start", flexDirection: "row", gap: 5, padding: 16, borderRadius: 19, backgroundColor: BUBBLE },
+  connectText: { ...F.medium, fontSize: 16, lineHeight: 22, color: C.black },
+  typing: { alignSelf: "flex-start", flexDirection: "row", gap: 5, padding: 16, borderRadius: 19, backgroundColor: C.bubble },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#9E9E9E" },
-});
+}));

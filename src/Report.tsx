@@ -1,9 +1,10 @@
+import { View } from "./Box";
 import { Check, Share as ShareIcon } from "./sheetIcons";
-import { Share, View } from "react-native";
+import { Share } from "react-native";
 import { H1, Btn, CarPic, Panel, Round, T, TopBar, u } from "./ui";
 import { Page } from "./AddCarKit";
 import { fullName, num, useCars } from "./store";
-import { C } from "./theme";
+import { C, twin } from "./theme";
 
 /* The full report after "Analyse my car" (Figma M3): what needs you, what's coming, what's fine */
 
@@ -32,9 +33,9 @@ export function Report({ insured, onBook, onUpdate, onSort }: { insured: boolean
         <T s={18} m lh={24} style={{ marginTop: 24, marginBottom: 12 }}>Coming up</T>
         <Panel style={{ paddingHorizontal: 18, paddingVertical: 4 }}>
           {([["20k service", "In 1,580 miles", 0.92], ["Registration", "Renews Mar 31", 0.7]] as const).map(([t, w, v], i) => (
-            <View key={t} style={{ paddingVertical: 14, gap: 10, borderTopWidth: i ? 1 : 0, borderColor: "#EDEDED" }}>
+            <View key={t} style={{ paddingVertical: 14, gap: 10, borderTopWidth: i ? 1 : 0, borderColor: C.hair }}>
               <View style={u.between}><T s={15} m lh={20}>{t}</T><T s={13} lh={18} c={C.grey}>{w}</T></View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E6E6E6", overflow: "hidden" }}><View style={{ height: 6, borderRadius: 3, width: `${v * 100}%`, backgroundColor: C.ink }} /></View>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: twin("#E6E6E6", "#3B3B3B"), overflow: "hidden" }}><View style={{ height: 6, borderRadius: 3, width: `${v * 100}%`, backgroundColor: C.ink }} /></View>
             </View>
           ))}
         </Panel>

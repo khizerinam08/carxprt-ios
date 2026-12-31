@@ -3,6 +3,7 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ComponentType } from "react";
 import { StyleSheet, View } from "react-native";
+import { isDark, styled } from "./theme";
 
 // the library's class typings predate React 19's JSX types
 const MaskedView = MaskedViewLib as unknown as ComponentType<MaskedViewProps>;
@@ -24,7 +25,7 @@ export function ProgressiveBlur({ height, tint }: { height: number; tint: string
       {LAYERS.map(({ intensity, until }) => (
         <MaskedView key={intensity} style={StyleSheet.absoluteFill}
           maskElement={<LinearGradient style={StyleSheet.absoluteFill} colors={["#000", "#000", "transparent"]} locations={[0, until * 0.45, until]} />}>
-          <BlurView intensity={intensity} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView intensity={intensity} tint={isDark() ? "dark" : "light"} style={StyleSheet.absoluteFill} />
         </MaskedView>
       ))}
       {/* a wash of the page colour, also fading out, so the header stays readable over busy bubbles */}
@@ -33,6 +34,6 @@ export function ProgressiveBlur({ height, tint }: { height: number; tint: string
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   wrap: { position: "absolute", top: 0, left: 0, right: 0 },
-});
+}));

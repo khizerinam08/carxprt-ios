@@ -11,7 +11,7 @@ import Svg, { Ellipse, Path } from "react-native-svg";
 import { useTicker } from "./Overlays";
 import { Press } from "./Press";
 import { useCars } from "./store";
-import { C } from "./theme";
+import { C, styled } from "./theme";
 import { CarPic, T, u } from "./ui";
 
 /* Live mode (Figma 991:8288, 1115:12743): the camera on your wheel. You ask out loud; it takes a picture, circles the
@@ -52,8 +52,8 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
   // the framed picture: 263 x 376, a little smaller on short screens
   const k = Math.min(1, (H - insets.top - insets.bottom - 400) / 376), fw = 263 * k, fh = 376 * k;
   const ctrl: [LucideIcon, string, () => void, string, string][] = [
-    [Video, "Take a picture", () => { setSaved(false); setPhase("picture"); }, C.lime, C.ink],
-    [muted ? MicOff : Mic, muted ? "Unmute" : "Mute", () => setMuted(!muted), muted ? "rgba(26,26,26,0.5)" : "#FFF", muted ? "#FFF" : C.ink],
+    [Video, "Take a picture", () => { setSaved(false); setPhase("picture"); }, C.lime, "#1A1A1A"],
+    [muted ? MicOff : Mic, muted ? "Unmute" : "Mute", () => setMuted(!muted), muted ? "rgba(26,26,26,0.5)" : "#FFF", muted ? "#FFF" : "#1A1A1A"],
     [MessageCircle, "Type", onClose, "rgba(26,26,26,0.5)", "#FFF"],
     [PhoneOff, "End", onClose, RED, "#FFF"],
   ];
@@ -78,9 +78,9 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
           </View>
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 22.5, borderWidth: 2.2, borderColor: "rgba(255,255,255,0.35)" }]} />
           <View style={{ position: "absolute", left: 11, right: 11, bottom: 11 }}>
-            <Press scale={0.98} label={saved ? "Saved" : "Save picture"} onPress={() => setSaved(true)}><View style={s.save}>{saved && <Check size={16} color={C.ink} strokeWidth={2.25} />}<T s={15} m>{saved ? "Saved" : "Save"}</T></View></Press>
+            <Press scale={0.98} label={saved ? "Saved" : "Save picture"} onPress={() => setSaved(true)}><View style={s.save}>{saved && <Check size={16} color="#1A1A1A" strokeWidth={2.25} />}<T s={15} m c="#1A1A1A">{saved ? "Saved" : "Save"}</T></View></Press>
           </View>
-          <View style={{ position: "absolute", right: -14, top: -14 }}><Press label="Close picture" onPress={() => setPhase("asked")}><View style={[u.round, { width: 34, height: 34, borderRadius: 17 }]}><X size={14} color={C.ink} strokeWidth={2} /></View></Press></View>
+          <View style={{ position: "absolute", right: -14, top: -14 }}><Press label="Close picture" onPress={() => setPhase("asked")}><View style={[u.round, { backgroundColor: "#FFFFFF", width: 34, height: 34, borderRadius: 17 }]}><X size={14} color="#1A1A1A" strokeWidth={2} /></View></Press></View>
         </Animated.View>
       )}
 
@@ -105,7 +105,7 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
         <Animated.View key={phase} entering={FadeIn.duration(240)} style={{ position: "absolute", left: 16, right: 84, bottom: insets.bottom + 14 }}>
           {pic ? (
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><Sparkle size={18} color={C.ink} strokeWidth={2} /></View>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><Sparkle size={18} color="#1A1A1A" strokeWidth={2} /></View>
               <View style={{ flex: 1 }}><T s={17} m lh={23} c="#FFF">It’s the red caliper behind the spokes. The pads sit inside it.</T></View>
             </View>
           ) : <View style={{ gap: 4 }}><T s={13} lh={16} c="rgba(255,255,255,0.75)">You</T><T s={17} m lh={23} c="#FFF">Where are the front brake pads on this wheel?</T></View>}
@@ -116,7 +116,7 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 const DARK = { backgroundColor: "rgba(26,26,26,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" };
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   scrim: { position: "absolute", left: 0, right: 0 },
   top: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   name: { ...DARK, height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 14 },
@@ -124,5 +124,5 @@ const s = StyleSheet.create({
   flip: { ...DARK, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   from: { ...DARK, height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 },
   ctrl: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  save: { height: 45, borderRadius: 13, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-});
+  save: { height: 45, borderRadius: 13, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+}));

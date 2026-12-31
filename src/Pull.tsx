@@ -1,11 +1,11 @@
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
-import Animated, { useAnimatedProps, useAnimatedReaction, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { Text } from "react-native";
+import Animated, { interpolate, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { Press } from "./Press";
-import { C, F } from "./theme";
+import { C, F, twin } from "./theme";
 
 /* Scrolling up past the top of a new chat brings back the conversation before it. The circle fills with the pull; once it's
    whole, letting go opens the conversation, and easing back up first calls it off. Tapping the hint opens it too. */
@@ -33,17 +33,21 @@ export function usePull(on: boolean, go: () => void) {
 
 const Arc = Animated.createAnimatedComponent(Circle);
 const R = 9, ROUND = 2 * Math.PI * R;
-export function PullHint({ y, full, onPress }: { y: SharedValue<number>; full: boolean; onPress: () => void }) {
+/* At rest it's only the line of text. The circle comes in above it as you pull; `drop` moves the text down to make the room
+   where the list doesn't already carry it */
+export function PullHint({ y, full, drop, onPress }: { y: SharedValue<number>; full: boolean; drop?: boolean; onPress: () => void }) {
+  const move = useAnimatedStyle(() => ({ transform: [{ translateY: drop ? interpolate(-y.value, [0, FULL], [0, 34], "clamp") : 0 }] }));
+  const ring = useAnimatedStyle(() => { const p = interpolate(-y.value, [8, 40], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: 10 * (1 - p) }, { scale: 0.6 + 0.4 * p }] }; });
   const arc = useAnimatedProps(() => { const p = Math.min(1, Math.max(0, -y.value / FULL)); return { strokeDashoffset: ROUND * (1 - p), strokeOpacity: p > 0.01 ? 1 : 0 }; }); // no speck at rest
   return (
     <Press label="Show previous conversation" onPress={onPress} style={{ alignSelf: "center" }}>
-      <View style={{ alignItems: "center", gap: 6 }}>
-        <Svg width={22} height={22} style={{ transform: [{ rotate: "-90deg" }] }}>
-          <Circle cx={11} cy={11} r={R} stroke="#CFCFCF" strokeWidth={2.5} fill="none" />
+      <Animated.View style={[{ alignItems: "center", paddingVertical: 8 }, move]}>
+        <Animated.View style={[{ position: "absolute", bottom: 30 }, ring]}><Svg width={22} height={22} style={{ transform: [{ rotate: "-90deg" }] }}>
+          <Circle cx={11} cy={11} r={R} stroke={twin("#CFCFCF", "#484848")} strokeWidth={2.5} fill="none" />
           <Arc animatedProps={arc} cx={11} cy={11} r={R} stroke={C.ink} strokeWidth={2.5} fill="none" strokeDasharray={[ROUND, ROUND]} />
-        </Svg>
+        </Svg></Animated.View>
         <Text style={{ ...F.regular, fontSize: 12, lineHeight: 16, color: C.mute }}>{full ? "Let go to open it" : "Scroll up to show previous conversation"}</Text>
-      </View>
+      </Animated.View>
     </Press>
   );
 }

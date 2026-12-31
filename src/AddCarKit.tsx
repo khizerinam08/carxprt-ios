@@ -1,13 +1,13 @@
 import { Image } from "expo-image";
+import { AView, View } from "./Box";
 import { ChevronRight, type LucideIcon } from "./sheetIcons";
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Press } from "./Press";
 import type { Car } from "./store";
-import { C, F } from "./theme";
-import { BG, H1, SOFT, T, useLift, useTop } from "./ui";
+import { C, F, styled, isDark } from "./theme";
+import { H1, T, useLift, useTop } from "./ui";
 
 /* What the Add a car steps share: the draft car, the page frame, rows and fields */
 
@@ -37,7 +37,7 @@ export function Page({ children, foot }: { children: ReactNode; foot?: ReactNode
     <View style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 20, paddingBottom: foot ? 12 : insets.bottom + 16 }}
         keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>{children}</ScrollView>
-      {foot && <Animated.View style={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 16, backgroundColor: BG }, lift]}>{foot}</Animated.View>}
+      {foot && <AView style={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: insets.bottom + 16, backgroundColor: C.bg }, lift]}>{foot}</AView>}
     </View>
   );
 }
@@ -61,8 +61,23 @@ const LOGOS: Record<string, number> = {
   Dodge: require("../assets/img/make-dodge.png"), GMC: require("../assets/img/make-gmc.png"), Volkswagen: require("../assets/img/make-vw.png"), Hyundai: require("../assets/img/make-hyundai.png"),
   Chevrolet: require("../assets/img/make-chevrolet.png"), Honda: require("../assets/img/make-honda.png"),
 };
-export const MakeLogo = ({ make, size, h = size }: { make: string; size: number; h?: number }) =>
-  LOGOS[make] ? <Image source={LOGOS[make]} style={{ width: size, height: h }} contentFit="contain" /> : <T s={Math.round(size * 0.6)} m>{make[0]}</T>;
+// black logos would vanish on a dark card, so these come in white
+const PALE: Record<string, number> = {
+  Acura: require("../assets/img/dark/Acura.png"),
+  Audi: require("../assets/img/dark/Audi.png"),
+  Buick: require("../assets/img/dark/Buick.png"),
+  Cadillac: require("../assets/img/dark/Cadillac.png"),
+  Ford: require("../assets/img/dark/Ford.png"),
+  Honda: require("../assets/img/dark/Honda.png"),
+  Hyundai: require("../assets/img/dark/Hyundai.png"),
+  Jeep: require("../assets/img/dark/Jeep.png"),
+  Kia: require("../assets/img/dark/Kia.png"),
+  Nissan: require("../assets/img/dark/Nissan.png"),
+  Ram: require("../assets/img/dark/Ram.png"),
+  Volkswagen: require("../assets/img/dark/Volkswagen.png"),
+};
+export const MakeLogo = ({ make, size, h = size, onWhite }: { make: string; size: number; h?: number; onWhite?: boolean }) =>
+  LOGOS[make] ? <Image source={(!onWhite && isDark() && PALE[make]) || LOGOS[make]} style={{ width: size, height: h }} contentFit="contain" /> : <T s={Math.round(size * 0.6)} m>{make[0]}</T>;
 export function LinkRow({ Icon, t, sub, onPress, bg = C.surface, end }: { Icon: LucideIcon; t: string; sub: string; onPress?: () => void; bg?: string; end?: ReactNode }) {
   return (
     <Press scale={0.98} label={t} onPress={onPress}>
@@ -79,14 +94,14 @@ export function TrimGrid({ d, set, best }: StepProps & { best?: boolean }) {
     <Grid n={2} gap={14}>
       {TRIMS.map((t) => (
         <Press key={t} scale={0.97} label={t} onPress={() => set({ trim: t })}>
-          <View style={[f.option, { height: 56 }, d.trim === t && { backgroundColor: C.ink }]}><T m lh={20} c={d.trim === t ? "#FFF" : C.ink}>{t}</T>{best && t === "4S" && <T s={13} c={d.trim === t ? "#FFF" : C.grey}>Best guess</T>}</View>
+          <View style={[f.option, { height: 56 }, d.trim === t && { backgroundColor: C.ink }]}><T m lh={20} c={d.trim === t ? C.onInk : C.ink}>{t}</T>{best && t === "4S" && <T s={13} c={d.trim === t ? C.onInk : C.grey}>Best guess</T>}</View>
         </Press>
       ))}
     </Grid>
   );
 }
-export const f = StyleSheet.create({
-  option: { borderRadius: 16, backgroundColor: SOFT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
-  field: { height: 48, borderRadius: 14, backgroundColor: SOFT, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
+export const f = styled(() => StyleSheet.create({
+  option: { borderRadius: 16, backgroundColor: C.soft, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
+  field: { height: 48, borderRadius: 14, backgroundColor: C.soft, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
   input: { ...F.regular, flex: 1, fontSize: 16, color: C.ink, height: 44, padding: 0 },
-});
+}));

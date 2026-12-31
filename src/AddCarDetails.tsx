@@ -1,7 +1,8 @@
+import { AView, View, TextInput } from "./Box";
 import { Building2, Car as CarIcon, Check, FileText, Globe, MapPin, Navigation, Pencil, Plug, Road, Search, Shuffle, SlidersHorizontal, Upload, User, Warehouse, type LucideIcon } from "./sheetIcons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 import { Chev, Grid, Head, LinkRow, MakeLogo, Page, TAYCAN, f, isTaycan, title, type Draft, type Step, type StepProps } from "./AddCarKit";
@@ -10,8 +11,8 @@ import { CityMap } from "./CityMap";
 import { Press } from "./Press";
 import { BRAKING, DRIVE, MONTHLY, num, type Car } from "./store";
 import { LOGO_ICON } from "./svgs";
-import { C, F } from "./theme";
-import { Bottom, Btn, CarPic, EASE, H1, Odometer, Panel, Pill, SOFT, Segments, Slider, T, Tick, u, useTop } from "./ui";
+import { C, F, twin, styled } from "./theme";
+import { Bottom, Btn, CarPic, EASE, H1, Odometer, Panel, Pill, Segments, Slider, T, Tick, u, useTop } from "./ui";
 
 /* Add a car, continued: connecting the car's own app (Figma K1, K2, D1), the optional details (D3, D4, Z1, Z2)
    and the last screen (D2) */
@@ -29,13 +30,13 @@ export function Connect({ d, set, go }: StepProps) {
       <Head t="Connect your car" sub="I’ll bring in the details I can get, so you don’t have to type them." />
       <View style={[f.field, { backgroundColor: C.surface, marginTop: 18 }]}>
         <Search size={18} color={C.ink} strokeWidth={2} />
-        <TextInput value={q} onChangeText={setQ} autoCorrect={false} accessibilityLabel="Search by make" placeholder="Search by make" placeholderTextColor="#6E6E6E" style={f.input} />
+        <TextInput value={q} onChangeText={setQ} autoCorrect={false} accessibilityLabel="Search by make" placeholder="Search by make" placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} style={f.input} />
       </View>
       <Panel style={{ marginTop: 14, paddingHorizontal: 16, paddingVertical: 6 }}>
         {list.length ? list.map((m) => (
           <Press key={m} scale={0.98} label={`Connect ${m}`} onPress={() => pick(m)}>
             <View style={{ height: 64, flexDirection: "row", alignItems: "center", gap: 14 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" }}><MakeLogo make={m} size={30} /></View>
+              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><MakeLogo make={m} size={30} /></View>
               <View style={{ flex: 1 }}><T m>{m}</T></View><Chev />
             </View>
           </Press>
@@ -86,7 +87,7 @@ export function Share({ d, set, swap }: StepProps) {
 // the dots between the two logos light up left to right
 function FlowDot({ i, t }: { i: number; t: SharedValue<number> }) {
   const a = useAnimatedStyle(() => ({ opacity: 0.25 + 0.75 * Math.max(0, 1 - Math.abs(t.value * 8 - 1.5 - i) / 1.6) }));
-  return <Animated.View style={[{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.ink }, a]} />;
+  return <AView style={[{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.ink }, a]} />;
 }
 
 export function Imported({ d, set, go, onConfig, onDone }: StepProps & { onConfig: () => void; onDone: () => void }) {
@@ -120,12 +121,12 @@ const toPos = (m: number) => Math.pow(Math.min(m, MAX) / MAX, CURVE);
 const toMiles = (p: number) => Math.round((Math.pow(p, 1 / CURVE) * MAX) / 10) * 10;
 
 const Choice = ({ t, on, h, onPress }: { t: string; on: boolean; h: number; onPress: () => void }) => (
-  <Press scale={0.97} label={t} onPress={onPress}><View style={{ height: h, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.ink : C.surface }}><T m c={on ? "#FFF" : C.ink}>{t}</T></View></Press>
+  <Press scale={0.97} label={t} onPress={onPress}><View style={{ height: h, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.ink : C.surface }}><T m c={on ? C.onInk : C.ink}>{t}</T></View></Press>
 );
 export function MilesSlider({ miles, onChange }: { miles: number; onChange: (m: number) => void }) {
   return (
     <Slider v={toPos(miles)} onChange={(v) => onChange(toMiles(v))} thumb="#FFFFFF"
-      track={<View style={{ height: 6, borderRadius: 3, backgroundColor: "#4A4A4A", overflow: "hidden" }}><View style={{ height: 6, width: `${toPos(miles) * 100}%`, backgroundColor: C.lime }} /></View>} />
+      track={<View style={{ height: 6, borderRadius: 3, backgroundColor: twin("#4A4A4A", "#484848"), overflow: "hidden" }}><View style={{ height: 6, width: `${toPos(miles) * 100}%`, backgroundColor: C.lime }} /></View>} />
   );
 }
 export function Miles({ d, set, go, next }: StepProps) {
@@ -171,7 +172,7 @@ export function DriveTiles({ at, onPick, bg = C.surface }: { at: Driving["drive"
         const Icon = DRIVE_ICONS[i];
         return (
           <Press key={t} outer={{ flex: 1 }} scale={0.97} label={t} onPress={() => onPick(i)}>
-            <View style={{ height: 84, borderRadius: 20, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: at === i ? C.ink : bg }}><Icon size={30} color={at === i ? "#FFF" : C.ink} strokeWidth={1.6} /><T s={15} m lh={20} c={at === i ? "#FFF" : C.ink}>{t}</T></View>
+            <View style={{ height: 84, borderRadius: 20, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: at === i ? C.ink : bg }}><Icon size={30} color={at === i ? C.onInk : C.ink} strokeWidth={1.6} /><T s={15} m lh={20} c={at === i ? C.onInk : C.ink}>{t}</T></View>
           </Press>
         );
       })}
@@ -182,7 +183,7 @@ export function MonthlyGrid({ at, onPick, bg = C.surface }: { at: number; onPick
   return (
     <Grid n={2}>
       {MONTHLY.map((t, i) => (
-        <Press key={t} scale={0.97} label={t} onPress={() => onPick(i)}><View style={{ height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: at === i ? C.ink : bg }}><T m c={at === i ? "#FFF" : C.ink}>{t}</T></View></Press>
+        <Press key={t} scale={0.97} label={t} onPress={() => onPick(i)}><View style={{ height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: at === i ? C.ink : bg }}><T m c={at === i ? C.onInk : C.ink}>{t}</T></View></Press>
       ))}
     </Grid>
   );
@@ -203,12 +204,12 @@ export function Zip({ d, set, next }: StepProps) {
         <TextInput autoFocus value={d.zip} onChangeText={(t) => set({ zip: t.replace(/\D/g, "").slice(0, 5) })} keyboardType="number-pad" textContentType="postalCode" maxLength={5} accessibilityLabel="ZIP code" caretHidden
           style={[StyleSheet.absoluteFill, { opacity: 0.02 }]} />
       </View>
-      <View style={{ height: 196, borderRadius: 24, overflow: "hidden", marginTop: 16, backgroundColor: "#EAEAE8" }}>
+      <View style={{ height: 196, borderRadius: 24, overflow: "hidden", marginTop: 16, backgroundColor: twin("#EAEAE8", "#333333") }}>
         <View style={{ position: "absolute", left: -230, top: -380 }}><CityMap /></View>
         {ok && (
-          <Animated.View entering={FadeIn.duration(220)} pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-            <View style={s.place}><MapPin size={16} color={C.lime} strokeWidth={2} /><T s={15} m c="#FFF">{d.zip === "22314" ? "Alexandria, VA" : `ZIP ${d.zip}`}</T></View>
-          </Animated.View>
+          <AView entering={FadeIn.duration(220)} pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+            <View style={s.place}><MapPin size={16} color={C.onInkLime} strokeWidth={2} /><T s={15} m c={C.onInk}>{d.zip === "22314" ? "Alexandria, VA" : `ZIP ${d.zip}`}</T></View>
+          </AView>
         )}
         <View style={{ position: "absolute", right: 12, bottom: 12 }}>
           <Press label="Use my location" onPress={() => set({ zip: "22314" })}><View style={[u.round, { width: 44, height: 44, borderRadius: 22 }]}><Navigation size={18} color={C.ink} strokeWidth={2} /></View></Press>
@@ -229,17 +230,17 @@ export function Bought({ d, set, next }: StepProps) {
           {opts.map(([Icon, t, sub], i) => (
             <Press key={i} scale={0.97} label={t} onPress={() => set({ from: i })}>
               <View style={{ height: 122, borderRadius: 20, padding: 16, backgroundColor: d.from === i ? C.ink : C.surface }}>
-                <Icon size={26} color={d.from === i ? "#FFF" : C.ink} strokeWidth={1.75} /><T m c={d.from === i ? "#FFF" : C.ink} style={{ marginTop: 20 }}>{t}</T><T s={13} c={d.from === i ? "#FFF" : C.grey} style={{ marginTop: 4 }}>{sub}</T>
+                <Icon size={26} color={d.from === i ? C.onInk : C.ink} strokeWidth={1.75} /><T m c={d.from === i ? C.onInk : C.ink} style={{ marginTop: 20 }}>{t}</T><T s={13} c={d.from === i ? C.onInk : C.grey} style={{ marginTop: 4 }}>{sub}</T>
               </View>
             </Press>
           ))}
         </Grid>
       </View>
       {d.from < 2 && (
-        <Animated.View entering={FadeIn.duration(200)}>
+        <AView entering={FadeIn.duration(200)}>
           <T s={18} m style={{ marginTop: 28 }}>Which dealer?</T>
-          <View style={[f.field, { backgroundColor: C.surface, marginTop: 12 }]}><Search size={18} color={C.ink} strokeWidth={2} /><TextInput value={d.dealer} onChangeText={(t) => set({ dealer: t })} accessibilityLabel="Dealer" placeholder="Search dealers" placeholderTextColor="#6E6E6E" style={f.input} /></View>
-        </Animated.View>
+          <View style={[f.field, { backgroundColor: C.surface, marginTop: 12 }]}><Search size={18} color={C.ink} strokeWidth={2} /><TextInput value={d.dealer} onChangeText={(t) => set({ dealer: t })} accessibilityLabel="Dealer" placeholder="Search dealers" placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} style={f.input} /></View>
+        </AView>
       )}
       <View style={{ marginTop: 20 }}>
         <LinkRow Icon={bill ? FileText : Upload} t={bill ? "Bill of sale added" : "Have the bill of sale?"} sub={bill ? "Bought at Riverside Porsche" : "Upload it and I’ll fill this in"} end={bill ? <Tick /> : undefined}
@@ -260,8 +261,8 @@ export function Done({ d, onAnalyse, onSetup }: { d: Draft; onAnalyse: () => voi
     <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: insets.top + 30, paddingBottom: insets.bottom + 14 }}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <View style={{ width: 330, height: 330, alignItems: "center", justifyContent: "center" }}>
-          <Animated.View style={[{ position: "absolute", width: 330, height: 330, borderRadius: 165, backgroundColor: C.lime }, discStyle]} />
-          <Animated.View style={carStyle}><CarPic img={isTaycan(d) ? "taycan" : "cover"} w={Math.min(380, width - 22)} /></Animated.View>
+          <AView style={[{ position: "absolute", width: 330, height: 330, borderRadius: 165, backgroundColor: C.lime }, discStyle]} />
+          <AView style={carStyle}><CarPic img={isTaycan(d) ? "taycan" : "cover"} w={Math.min(380, width - 22)} /></AView>
         </View>
         <T s={32} m lh={38} center style={{ marginTop: 40 }}>Your {d.model} is in</T>
         <T lh={22} c={C.grey} center style={{ marginTop: 10, paddingHorizontal: 12 }}>It’s live and ready to talk. Ask it anything, get told when service is due, and book visits from the chat.</T>
@@ -271,7 +272,7 @@ export function Done({ d, onAnalyse, onSetup }: { d: Draft; onAnalyse: () => voi
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   bigLogo: { width: 112, height: 112, borderRadius: 30, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
   place: { height: 36, borderRadius: 18, backgroundColor: C.ink, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
-});
+}));

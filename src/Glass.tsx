@@ -2,6 +2,7 @@ import { BlurView } from "expo-blur";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { ReactNode } from "react";
 import { StyleSheet, View, type ColorValue, type StyleProp, type ViewStyle } from "react-native";
+import { isDark, styled, twin } from "./theme";
 
 /* Liquid Glass where Figma has a GLASS effect. iOS 26 draws Apple's real glass;
    older iOS falls back to a frosted blur with the same tint. */
@@ -15,7 +16,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export function Glass({ style, tint, interactive, scheme = "light", children }: Props) {
+export function Glass({ style, tint, interactive, scheme = isDark() ? "dark" : "light", children }: Props) {
   if (LIQUID) {
     return (
       <GlassView style={[s.shadow, style]} glassEffectStyle="regular" tintColor={tint} isInteractive={interactive} colorScheme={scheme}>
@@ -28,15 +29,15 @@ export function Glass({ style, tint, interactive, scheme = "light", children }: 
     <View style={[s.shadow, style, { backgroundColor: "transparent" }]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.clip, { zIndex: -1, borderRadius: StyleSheet.flatten(style)?.borderRadius ?? 0 }]}>
         <BlurView intensity={40} tint={scheme === "dark" ? "dark" : scheme === "auto" ? "default" : "light"} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? "rgba(255,255,255,0.55)" }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? twin("rgba(255,255,255,0.55)", "rgba(28,28,28,0.7)") }]} />
       </View>
       {children}
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   // Figma: a soft drop shadow under every glass layer
   shadow: { shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   clip: { overflow: "hidden" },
-});
+}));

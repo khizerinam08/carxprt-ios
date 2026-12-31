@@ -2,7 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Place } from "./Finder";
-import { useCars } from "./store";
+import { REG, answersLine, openAnswers, stopped, useCars, type Papers } from "./store";
+import { useVisits, type Visit } from "./visits";
+import { PARTS as PADS } from "./videos";
+import { useScript, type Note, type Part } from "./script";
 
 /* The one agent you talk to on Home (Figma 915:8293, "Chat modules"). There's a single running conversation,
    no chat list. What you type, send from the + menu, or tap on a card gets an answer after a beat of typing dots:
@@ -11,10 +14,12 @@ import { useCars } from "./store";
 export type Card =
   | "parts" | "offer" | "where" | "questions" | "answers" | "days" | "daysDone" | "times" | "timesDone"
   | "details" | "working" | "needs" | "booked" | "registration" | "check" | "receipt"
-  | "task" | "gate" | "choices" | "analyse" | "findings" | "quick" | "yours" | "gaps" | "confirm";
+  | "task" | "gate" | "choices" | "analyse" | "findings" | "quick" | "yours" | "gaps" | "confirm"
+  | "ask" | "readCard" | "sendCheck"
+  | "slots" | "placeAsk" | "full" | "late" | "visited" | "offerAuto" | "count" | "newPlace" | "busy" | "nothing"
+  | "soon" | "plans" | "often" | "planned" | "note";
 export type Pic = "brake" | "receipt";
-export type Msg = { id: number; from: "me" | "car"; text?: string; card?: Card; pic?: Pic; mark?: string };
-type Part = { t: string } | { c: Card };
+export type Msg = { id: number; from: "me" | "car"; text?: string; card?: Card; pic?: Pic; mark?: string; visit?: Visit; note?: Note; r?: string }; // r: what it’s scheduling
 
 // the service centers it starts with; ones you find on the map or add yourself join the list
 const DEALERS: Place[] = [
@@ -57,6 +62,9 @@ export const CALENDARS = [
   { name: "iCloud Calendar", logo: require("../assets/img/icloud.png") },
 ];
 
+export const HOME_ASK = "Do we still live at 214 Duke Street?";
+export const MOVED = "No, we moved", HOMES = ["Yes, same place", MOVED], OWNS = ["I own you", "I lease you", "Still paying"];
+
 export type Slot = { day: number; part: number };
 export type Booking = {
   dealer: number; preferred: boolean; symptoms: number[]; other: string; visit: number; mileage: string;
@@ -86,16 +94,18 @@ export const answer = (q: string) =>
 export type Action =
   | "offer.other" | "offer.yes" | "where.go" | "questions.go" | "days.go" | "times.go"
   | "details.allow" | "needs.date" | "needs.go" | "check.go" | "receipt.go"
-  | "choices.go" | "find.book" | "quick.go" | "yours.go" | "gaps.go" | "confirm.change" | "confirm.go";
+  | "choices.go" | "find.book" | "quick.go" | "yours.go" | "gaps.go" | "confirm.change" | "confirm.go"
+  | "read.go" | "read.again" | "send.go" | "send.no";
 
 // the chat is kept on the phone. Come back within a day and it's where you left it; after that you get a new one,
 // and the old one is a scroll up away
 const NEW_EACH_OPEN = true; // for now, while we try the scroll up: opening the app always starts a new chat. false: only after a day
-const KEPT = "carxprt.chat", DAY = 24 * 60 * 60 * 1000;
+export const forgetChat = () => { AsyncStorage.removeItem(KEPT).catch(() => {}); };
+const KEPT = "carxprt.chat.4", DAY = 24 * 60 * 60 * 1000;
 type Kept = { at: number; msgs: Msg[]; prev: Msg[]; used: number[]; b: Booking; places: Place[]; quick: { at: number; picks: number[] } };
 const EARLIER: Msg[] = [
   { id: 1, from: "me", text: "Is my tire rotation booked?" },
-  { id: 2, from: "car", text: "Yes, it’s booked for Dec 3 at 10:00 AM. I’ll remind you the day before." },
+  { id: 2, from: "car", text: "Not yet. It’s due in 1,200 miles, so there’s time." },
   { id: 3, from: "me", text: "How’s my tire pressure?" },
   { id: 4, from: "car", text: "Front 35 psi, rear 37 psi. The front left dropped 2 psi this week, so worth a look." },
   { id: 5, from: "me", text: "Thanks" },
@@ -105,13 +115,13 @@ const EARLIER: Msg[] = [
 const HELLO = (name: string, person: string): Msg[] => [
   { id: 1, from: "car", text: `Hey ${person}, I’m your ${name}. Good to meet you.` },
   { id: 2, from: "me", text: "What can you do for me?" },
-  { id: 3, from: "car", text: "I can book my own service, compare insurance and renew my registration. You approve before anything is booked or paid." },
+  { id: 3, from: "car", text: "I can book my own service, renew my registration and check for recalls. You approve before anything is booked or paid." },
 ];
 // a chat that's put away: no day marks, and a job that was cut off is at the point where it needs you
-const rest = (l: Msg[]) => l.filter((m) => !m.mark).map((m) => (m.card === "working" ? { ...m, card: "needs" as const } : m));
+const rest = (l: Msg[]) => l.filter((m) => !m.mark).map((m) => (m.card === "working" ? { ...m, card: "needs" as const } : m.card === "count" && m.visit && (m.visit.st === "count" || m.visit.st === "send") ? { ...m, visit: { ...m.visit, st: "hold" as const } } : m));
 
 // name: the car you're talking to, or null before you've added one
-export function useAgent(name: string | null, locked = false, fresh = false, person = "Sam", bare = false) {
+export function useAgent(name: string | null, locked = false, fresh = false, person = "John", bare = false, onBooked?: (day: number) => void) {
   const who = useRef(name);
   who.current = name;
   const [places, setPlaces] = useState(DEALERS);
@@ -133,7 +143,7 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (ms: number, fn: () => void) => { timers.current.push(setTimeout(fn, ms)); };
 
-  const { owner, dayOff, setDayOff } = useCars();
+  const store = useCars(), { owner, dayOff, setDayOff } = store;
   const hush = () => { timers.current.forEach(clearTimeout); timers.current = []; setTyping(false); setStreamId(null); setStatus(null); setRead(4); };
   const now: Omit<Kept, "at"> = { msgs, prev, used: [...used.current], b, places, quick };
   const live = useRef(now); live.current = now;
@@ -180,12 +190,14 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
       later(at, () => {
         const id = nid.current++;
         if ("t" in p) setStreamId(id);
-        setMsgs((m) => [...m, "t" in p ? { id, from: "car", text: who.current && who.current !== "Taycan" ? p.t.replace(/Taycan( 4S)?/g, who.current).replace("Hey Sam", `Hey ${person}`) : p.t.replace("Hey Sam", `Hey ${person}`) } : { id, from: "car", card: p.c }]);
+        setMsgs((m) => [...m, "t" in p ? { id, from: "car", text: who.current && who.current !== "Taycan" ? p.t.replace(/Taycan( 4S)?/g, who.current).replace("Hey Sam", `Hey ${person}`) : p.t.replace("Hey Sam", `Hey ${person}`) } : "n" in p ? { id, from: "car", card: "note", note: p.n } : { id, from: "car", card: p.c, visit: p.v, r: p.r }]);
       });
       at += "t" in p ? Math.ceil(p.t.split(" ").length / 2) * 45 + 250 : 400;
     }
     return at;
   };
+  // the same card, now saying something else
+  const patch = (id: number, p: Partial<Msg>) => setMsgs((m) => m.map((x) => (x.id === id ? { ...x, ...p } : x)));
   // an answered form folds into its short summary
   const swap = (from: Card, to: Card) => setMsgs((m) => {
     const i = m.map((x) => x.card).lastIndexOf(from);
@@ -193,10 +205,14 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
     const c = [...m]; c[i] = { ...c[i], card: to }; return c;
   });
 
+  const visits = useVisits({ say, reply, patch, used, live, store, auto: !!store.car?.auto, setAuto: (auto) => { if (store.car) store.update(store.car.id, { auto }); } });
+  useEffect(() => { visits.forget(); script.bills.forget(); }, [owner.n]);
+
   const offer = () => reply([{ t: "From the photo, your front pads are worn down to the backing plate. Best not to wait on this one." }, { c: "offer" }]);
   const send = (raw: string) => {
     const q = raw.trim();
     if (!q) return;
+    if (who.current && !locked && (script.heard(q) || visits.heard(q))) return;
     say(q);
     if (who.current && locked && /slot|book|appointment|grind|nois|squeal|squeak|renew|regist|change my/i.test(q)) {
       reply([{ t: /grind|nois|squeal|squeak/i.test(q) ? "Grinding when you brake often means worn pads. " + (fresh ? "I can book the visit once your free week starts." : "Booking a visit for you needs a plan, since your free trial has ended.") : fresh ? "I can do that once your free week starts. It costs nothing today." : "I can’t book this one yet. Your free trial has ended, so it needs a plan." }, { c: "gate" }, { t: "You can still ask me anything about your Taycan here." }]);
@@ -205,14 +221,16 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
     if (!who.current) reply([{ t: "Add your car first and I can answer that. A photo of it is enough." }]);
     else if (/analy[sz]e|report/i.test(q)) analyse(false);
     else if (/^change my/i.test(q)) reply([{ t: "Sure. Pick the days that work and I’ll look again." }, { c: "days" }]);
-    else if (/regist|renew/i.test(q)) reply([{ t: "On it. DC lets me renew online, so I’ve filled in the form for you." }, { c: "registration" }]);
+    else if (/insur/i.test(q) && /quote|compar|cheap|better|price|cost|shop|switch|renew/i.test(q)) reply([{ t: "I don’t shop for insurance. I keep your policy and card here, and I’ll remind you before it runs out." }]);
+    else if (/(registration|reg) card/i.test(q)) reply([{ t: "Got it. Here’s what I read. One thing to check." }, { c: "readCard" }]);
+    else if (/regist|renew/i.test(q)) { if (store.papers.license || reg?.state === "done" || reg?.line === REG.pay) renew(); else setTimeout(renew, 700); }
     else if (/detail|insurance|profile|check my/i.test(q)) reply([{ t: "Before I book, can you check these? Your insurance card on file ran out on Nov 30." }, { c: "check" }]);
     else if (/pressure|thank/i.test(q)) reply([{ t: answer(q) }]);
     // a longer job becomes a task of its own, so it doesn't take over the chat (Figma 1690:19445)
     else if (/grind|nois|squeal|squeak/i.test(q)) reply([{ t: "On it. I’ve started a booking task so it doesn’t take over this chat." }, { c: "task" }, { t: "Ask me anything else here. I’ll flag the booking when it needs you." }]);
     else if (/slot|book|appointment/i.test(q)) reply([{ t: "Your front pads are at about 3 mm, so they’re due in about 2 days. Best not to wait on this one." }, { c: "offer" }]);
     else if (/receipt|invoice/i.test(q)) { reply([{ t: "Got it. Here’s what I read from the receipt. One thing to check." }, { c: "receipt" }]); }
-    else if (/part|pad|brake|rotor|tire/i.test(q)) reply([{ t: "Here are the best prices I found for front pads that fit your Taycan 4S." }, { c: "parts" }]);
+    else if (/part|pad|brake|rotor|tire/i.test(q)) reply([{ n: PADS }]);
     else reply([{ t: answer(q) }]);
   };
   // it reads what it has, a step at a time, then says what it found
@@ -237,18 +255,54 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
   const sendPhoto = () => { say("There's a grinding noise when I brake.", "brake"); offer(); };
   const sendReceipt = () => { say(undefined, "receipt"); reply([{ t: "Got it. Here’s what I read from the receipt. One thing to check." }, { c: "receipt" }]); };
 
+  // renewing the registration: your license first, if it doesn't have it, then only the answers it's missing
+  const [licSheet, setLicSheet] = useState(false), [titleSheet, setTitleSheet] = useState(false);
+  const reg = store.tasks.find((t) => t.id === "registration");
+  const needAnswers = (p: Papers) => { const n = openAnswers(p); store.setTask("registration", "needs", answersLine(n), { news: ["Check the DMV form", "Registration needs one answer", "Registration needs two answers"][n] }); return n; };
+  const renew = (): void => {
+    if (script.bills.stuck()) return;
+    const p = store.papers, car = store.car;
+    if (reg?.state === "done" && !stopped(reg)) return void reply([{ t: `That’s done. My registration is ${reg.line.startsWith("Good") ? reg.line.replace("Good", "good").replace("Mar ", "March ") : "good until March 31, 2027"}.` }]);
+    if (reg?.line === REG.pay) return script.bills.askYears();
+    if (!car?.plate && !p.plate) return void reply([{ t: "I need my plate number for that. Add it in Edit car and I’ll fill in the DMV form." }]);
+    if (!p.license) return setLicSheet(true);
+    if (!p.title) return setTitleSheet(true);
+    if (live.current.msgs.some((m) => ((m.card === "ask" && openAnswers(p) > 0) || m.card === "sendCheck") && !used.current.has(m.id))) return; // still waiting in the chat
+    const n = needAnswers(p);
+    reply(n ? [{ t: `I filled in most of the DMV form. I just need ${n > 1 ? "two answers" : "one answer"} from you.` }, { c: "ask" }] : [{ t: "Check this, then I’ll send it." }, { c: "sendCheck" }]);
+  };
+  const again = useRef(renew); again.current = renew;
+  const script = useScript({ say, reply, patch, live, used, store, slots: visits.slots, want: visits.want, renew });
+  const start = () => { say("Renew my registration"); renew(); };
+  const saveTitle = (title: string) => { store.setPapers({ title }); setTitleSheet(false); setTimeout(() => again.current(), 500); };
+  const saveLicense = (license: string) => { store.setPapers({ license }); setLicSheet(false); setTimeout(() => again.current(), 500); };
+  const sendAnswers = (id: number, own: string, home?: string) => {
+    if (used.current.has(id)) return;
+    used.current.add(id);
+    const moved = home === MOVED, p = { ...store.papers, own, home, ...(moved && { zip: undefined }) };
+    store.setPapers(p); needAnswers({ ...p, home: home ?? "-" });
+    say(home ? `${own}. ${home}` : own);
+    reply([{ t: moved ? "Add our new address here, then I’ll send it." : "Check this, then I’ll send it." }, { c: "sendCheck" }]);
+  };
+  // back in the chat after their site
+  const tell = (t: string, card?: Card) => reply(card ? [{ t }, { c: card }] : [{ t }], 500);
+
   // a tap on a card's main button; each card answers once
   const act = (id: number, a: Action) => {
     if (used.current.has(id)) return;
     used.current.add(id);
     const dealer = places[b.dealer].name;
-    if (a === "choices.go") { say("Looks good"); reply([{ t: "Great, that’s how I’ll do it. Ask me to book something, or tell me when I was last serviced and I’ll work out what’s next." }]); }
+    if (a === "read.go") { say("Save these"); reply([{ t: "Saved. I’ll use these whenever a form asks." }]); }
+    else if (a === "read.again") { say("Take the photo again", "receipt"); reply([{ t: "Got the new one. Here’s what it says." }, { c: "readCard" }]); }
+    else if (a === "send.go") { say("Looks right, send it"); store.setTask("registration", "running", REG.fill, { at: 0.4 }); setTimeout(() => store.push({ k: "site", at: "fill", task: "registration" }), 700); }
+    else if (a === "send.no") { say("Not yet"); reply([{ t: "Okay, nothing is sent. It’ll be in your tasks when you’re ready." }]); }
+    else if (a === "choices.go") { say("Looks good"); reply([{ t: "Great, that’s how I’ll do it. Ask me to book something, or tell me when I was last serviced and I’ll work out what’s next." }]); }
     else if (a === "find.book") bookBrakes();
     else if (a === "quick.go") reply([{ t: "Is this still right? I’ll use it for the booking." }, { c: "yours" }]);
     else if (a === "yours.go") { say("Looks right"); reply([{ t: "I’m missing your past service. Connect these and I’ll fill it in." }, { c: "gaps" }]); }
     else if (a === "gaps.go") { setB((v) => ({ ...v, slot: { day: 10, part: 0 }, visit: 1 })); reply([{ t: `${dealer} can do the brakes on Wednesday. Book it?` }, { c: "confirm" }]); }
     else if (a === "confirm.change") { say("Change"); reply([{ t: "Sure. Pick the days that work and I’ll look again." }, { c: "days" }]); }
-    else if (a === "confirm.go") { say("Confirm"); reply([{ c: "booked" }, { t: "You’re all set. I’ll remind you the day before and bring the loaner details." }]); }
+    else if (a === "confirm.go") { say("Confirm"); onBooked?.(b.slot?.day ?? 9); reply([{ c: "booked" }, { t: "You’re all set. I’ll remind you the day before and bring the loaner details." }]); }
     else if (a === "offer.other") {
       say("Choose another");
       setListOpen((s) => new Set(s).add(nid.current + 1)); // the where card comes right after the line
@@ -275,7 +329,7 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
       say("Choose another date"); setStatus(null);
       reply([{ t: "Sure. Pick the days that work and I’ll look again." }, { c: "days" }]);
     } else if (a === "needs.go") {
-      say(slotSaid(b.slot ?? { day: 9, part: 2 })); setStatus(null);
+      say(slotSaid(b.slot ?? { day: 9, part: 2 })); setStatus(null); onBooked?.(b.slot?.day ?? 9);
       reply([{ c: "booked" }, { t: "You’re all set. I’ll remind you the day before and bring the loaner details." }]);
     } else if (a === "check.go") { say("All correct, book it"); reply([{ t: "Thanks. I’ve saved your details and I’m booking it now." }]); }
     else if (a === "receipt.go") { say("Save to service history"); reply([{ t: "Saved. It’s under Brakes in your service history, and I’ll check the pads again at 38,000 mi." }]); }
@@ -289,7 +343,7 @@ export function useAgent(name: string | null, locked = false, fresh = false, per
 
   const answered = (id: number) => used.current.has(id);
   const showList = (id: number) => setListOpen((s) => new Set(s).add(id));
-  return { places, pickPlace, choices, analyse, bookBrakes, read, quick, setQuick, links, setLinks, msgs, prev, resume, typing, streamId, status, b, setB, send, sendPhoto, sendReceipt, act, answered, calSheet, setCalSheet, calendar, connect, listOpen, showList };
+  return { start, visits, script, patch, renew, sendAnswers, licSheet, setLicSheet, saveLicense, titleSheet, setTitleSheet, saveTitle, tell, places, pickPlace, choices, analyse, bookBrakes, read, quick, setQuick, links, setLinks, msgs, prev, resume, typing, streamId, status, b, setB, send, sendPhoto, sendReceipt, act, answered, calSheet, setCalSheet, calendar, connect, listOpen, showList };
 }
 
 export type AgentApi = ReturnType<typeof useAgent>;

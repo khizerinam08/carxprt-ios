@@ -1,9 +1,10 @@
+import { AView, View } from "./Box";
 import { Minus, X } from "./sheetIcons";
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import { StyleSheet } from "react-native";
+import { FadeIn, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { Press } from "./Press";
-import { C } from "./theme";
+import { C, styled, twin } from "./theme";
 import { Btn, EASE, T, u } from "./ui";
 
 /* "Show me how" on the Get set up card (Figma 1135:8905, 9227, 9549): a small copy of your page plays the three
@@ -39,29 +40,29 @@ export function ShowMe({ w, onClose, onEdit }: { w: number; onClose: () => void;
   return (
     <View style={{ gap: 14 }}>
       <View style={[u.between, { height: 32 }]}>
-        <Animated.View key={phase} entering={FadeIn.duration(220)}><T s={20} m lh={26}>{SAY[phase]}</T></Animated.View>
-        <Press label="Close demo" onPress={onClose}><View style={s.x}><X size={14} color={C.ink} strokeWidth={2} /></View></Press>
+        <AView key={phase} entering={FadeIn.duration(220)}><T s={20} m lh={26} c={C.onLime}>{SAY[phase]}</T></AView>
+        <Press label="Close demo" onPress={onClose}><View style={s.x}><X size={14} color={C.onLime} strokeWidth={2} /></View></Press>
       </View>
-      <View pointerEvents="none" style={{ height: 238 * k, borderRadius: 18, backgroundColor: "#F5F5F5" }}>
-        {phase === 1 && <Animated.View entering={FadeIn.delay(500).duration(200)} style={[s.slot, { left: 18 * k, top: 18 * k, width: 140 * k, height: 94 * k }]} />}
+      <View pointerEvents="none" style={{ height: 238 * k, borderRadius: 18, backgroundColor: twin("#F5F5F5", C.bg) }}>
+        {phase === 1 && <AView entering={FadeIn.delay(500).duration(200)} style={[s.slot, { left: 18 * k, top: 18 * k, width: 140 * k, height: 94 * k }]} />}
         <Mini w={292 * k} h={94 * k} style={next}>
           <T s={12} m lh={16}>Next up</T>
           <View style={[u.row, { gap: 10, marginTop: 10 }]}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><T s={13} m lh={16}>14</T></View>
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><T s={13} m lh={16} c={C.onLime}>14</T></View>
             <View><T s={14} m lh={18}>Brake pads</T><T s={12} lh={16} c={C.grey}>Getting quotes</T></View>
           </View>
         </Mini>
         <Mini w={140 * k} h={94 * k} style={range}><T s={12} lh={16} c={C.grey}>Range</T><T s={20} m lh={26}>214 mi</T></Mini>
         <Mini w={140 * k} h={94 * k} style={battery}>
           <T s={12} lh={16} c={C.grey}>Battery</T><T s={20} m lh={26}>78 %</T>
-          <View style={{ flexDirection: "row", gap: 3, marginTop: 8 }}>{Array.from({ length: 8 }, (_, i) => <View key={i} style={{ flex: 1, height: 15, borderRadius: 4, backgroundColor: i < 6 ? C.lime : "#E6E6E6" }} />)}</View>
-          <Animated.View style={[s.finger, dot]} />
+          <View style={{ flexDirection: "row", gap: 3, marginTop: 8 }}>{Array.from({ length: 8 }, (_, i) => <View key={i} style={{ flex: 1, height: 15, borderRadius: 4, backgroundColor: i < 6 ? C.lime : twin("#E6E6E6", "#484848") }} />)}</View>
+          <AView style={[s.finger, dot]} />
         </Mini>
       </View>
       <View style={{ flexDirection: "row", gap: 7 }}>{[0, 1, 2].map((i) => <Bar key={`${run}-${i}`} on={phase >= i} ms={AT[i + 1] - AT[i]} />)}</View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Btn tone="half" label="Replay" outer={{ flex: 110 }} onPress={() => setRun((r) => r + 1)} />
-        <Btn tone="white" label="Edit my Home" outer={{ flex: 210 }} onPress={onEdit} />
+        <Btn tone={twin("white", "black")} label="Edit my Home" outer={{ flex: 210 }} onPress={onEdit} />
       </View>
     </View>
   );
@@ -70,21 +71,21 @@ function Bar({ on, ms }: { on: boolean; ms: number }) {
   const p = useSharedValue(0);
   useEffect(() => { if (on) p.value = withTiming(1, { duration: ms }); }, [on]);
   const fill = useAnimatedStyle(() => ({ width: `${p.value * 100}%` }));
-  return <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(26,26,26,0.16)", overflow: "hidden" }}><Animated.View style={[{ height: 4, backgroundColor: C.ink }, fill]} /></View>;
+  return <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(26,26,26,0.16)", overflow: "hidden" }}><AView style={[{ height: 4, backgroundColor: C.onLime }, fill]} /></View>;
 }
 function Mini({ w, h, style, children }: { w: number; h: number; style: ReturnType<typeof useAnimatedStyle>; children: ReactNode }) {
   return (
-    <Animated.View style={[s.mini, { width: w, height: h }, style]}>
+    <AView style={[s.mini, { width: w, height: h }, style]}>
       {children}
-      <View style={s.minus}><Minus size={10} color="#FFF" strokeWidth={3} /></View>
-    </Animated.View>
+      <View style={s.minus}><Minus size={10} color={C.onInk} strokeWidth={3} /></View>
+    </AView>
   );
 }
 
-const s = StyleSheet.create({
-  x: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.6)", alignItems: "center", justifyContent: "center" },
+const s = styled(() => StyleSheet.create({
+  x: { width: 32, height: 32, borderRadius: 16, backgroundColor: twin("rgba(255,255,255,0.6)", "rgba(20,20,20,0.1)"), alignItems: "center", justifyContent: "center" },
   slot: { position: "absolute", borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.ink },
-  mini: { position: "absolute", left: 0, top: 0, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: "#E0E0E0", paddingHorizontal: 13, paddingVertical: 9, shadowColor: "#000", shadowOpacity: 0, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
+  mini: { position: "absolute", left: 0, top: 0, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: twin("#E0E0E0", C.surface), paddingHorizontal: 13, paddingVertical: 9, shadowColor: "#000", shadowOpacity: 0, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
   minus: { position: "absolute", left: -6, top: -6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" },
-  finger: { position: "absolute", right: 22, bottom: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(26,26,26,0.28)", borderWidth: 2, borderColor: "#FFF" },
-});
+  finger: { position: "absolute", right: 22, bottom: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: twin("rgba(26,26,26,0.28)", "rgba(242,242,242,0.28)"), borderWidth: 2, borderColor: "#FFF" },
+}));

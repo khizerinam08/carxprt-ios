@@ -1,27 +1,29 @@
+import { AView, View } from "./Box";
+import * as V from "./Visit";
+import { OftenPick, PlanPick, Planned } from "./Plan";
 import { Image } from "expo-image";
 import {
   Calendar, Car, Check, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, FileText, Globe, IdCard, Landmark, List, Mail, MapPin, Pencil, Phone, Plug, Receipt,
   Search, Shield, Sparkle, Star, User, Wrench, X,
 } from "./sheetIcons";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import { StyleSheet, Text, TextInput, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import {
   BUSY, CALENDARS, CLOSED, PARTS, QUICK, READING, SERVICE, STEPS, SYMPTOMS, TODAY, VISITS, VISIT_NOTES, WEEKDAYS,
   dayName, openAt, useAgentCtx, type Card as Kind,
 } from "./Agent";
+import { NoteCard } from "./NoteCard";
+import { AskCard, ReadCard, SendCard } from "./Ask";
 import { G, type GlyphName } from "./Glyph";
-import { BUBBLE } from "./Intro";
 import { Press } from "./Press";
 import { num, useCars } from "./store";
-import { C, F } from "./theme";
+import { C, F, styled, twin } from "./theme";
+import { Swap } from "./ui";
 
 /* The agent's cards in the chat (Figma 915:8293 "Chat modules"): a grey module with an icon and a title,
    white panels inside, and lime for the main action. */
 
-const SOFT = "#F4F4F4";
-const EDGE = "#D5D5D5";
-const FAINT = "#BDBDBD"; // full times, closed days
-const DIVIDER = "#E8E8E8";
 
 export function Card({ id, kind }: { id: number; kind: Kind }) {
   const K = CARDS[kind];
@@ -44,32 +46,35 @@ function Head({ icon, title, sub, big }: { icon: ReactNode; title: string; sub?:
     </View>
   );
 }
-function Btn({ label, onPress, tone = "white", icon, textStyle }: { label: string; onPress?: () => void; tone?: "white" | "main" | "soft" | "ink"; icon?: ReactNode; textStyle?: StyleProp<TextStyle> }) {
-  const bg = { main: C.ink, soft: SOFT, ink: C.ink, white: C.surface }[tone];
+function Btn({ label, onPress, tone = "white", icon, textStyle, off }: { off?: boolean; label: string; onPress?: () => void; tone?: "white" | "main" | "soft" | "ink"; icon?: ReactNode; textStyle?: StyleProp<TextStyle> }) {
+  const bg = { main: C.ink, soft: C.soft, ink: C.ink, white: C.up }[tone];
   return (
-    <Press onPress={onPress} scale={0.97} outer={{ flex: 1 }} label={label}>
-      <View style={[s.btn, { backgroundColor: bg }]}>
-        {icon}<Text style={[s.btnText, (tone === "ink" || tone === "main") && { color: "#FFF" }, textStyle]}>{label}</Text>
+    <Press onPress={off ? undefined : onPress} scale={off ? 1 : 0.97} outer={{ flex: 1 }} label={label}>
+      <View style={[s.btn, { backgroundColor: off === undefined ? bg : C.soft }]}>
+        {off === false && <Ink r={14} />}
+        {icon}{off === undefined ? <Text style={[s.btnText, (tone === "ink" || tone === "main") && { color: C.onInk }, textStyle]}>{label}</Text> : <Swap k={label + off}><Text style={[s.btnText, { color: off ? twin("#9E9E9E", "#9A9A9A") : C.onInk }]}>{label}</Text></Swap>}
       </View>
     </Press>
   );
 }
-const Main = (p: { label: string; onPress?: () => void }) => <View style={[s.row8, { flexGrow: 1 }]}><Btn tone="main" {...p} /></View>;
+// the black behind what you picked: it fades in, and out when you pick something else
+const Ink = ({ r }: { r: number }) => <AView entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, { borderRadius: r, borderCurve: "continuous", backgroundColor: C.ink }]} />;
+const Main = (p: { label: string; onPress?: () => void; off?: boolean }) => <View style={[s.row8, { flexGrow: 1 }]}><Btn tone="main" {...p} /></View>;
 function Radio({ on, size = 20 }: { on: boolean; size?: number }) {
   const r = { width: size, height: size, borderRadius: size / 2 };
   return on
-    ? <View style={[r, { backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }]}><View style={{ width: size - 12, height: size - 12, borderRadius: size, backgroundColor: C.lime }} /></View>
-    : <View style={[r, { borderWidth: 1.5, borderColor: EDGE, backgroundColor: C.surface }]} />;
+    ? <View style={[r, { backgroundColor: C.radioOn, alignItems: "center", justifyContent: "center" }]}><View style={{ width: size - 12, height: size - 12, borderRadius: size, backgroundColor: C.lime }} /></View>
+    : <View style={[r, { borderWidth: 1.5, borderColor: C.radio, backgroundColor: C.hole }]} />;
 }
 function Box({ on, size = 24 }: { on: boolean; size?: number }) {
   return on
-    ? <View style={[s.box, { width: size, height: size, backgroundColor: C.ink }]}><Check size={14} color="#FFF" strokeWidth={2.5} /></View>
-    : <View style={[s.box, { width: size, height: size, borderWidth: size < 24 ? 1 : 1.5, borderColor: size < 24 ? "#D1D1D1" : "#D6D6D6", borderRadius: size < 24 ? 6 : 7 }]} />;
+    ? <View style={[s.box, { width: size, height: size, backgroundColor: C.ink }]}><Check size={14} color={C.onInk} strokeWidth={2.5} /></View>
+    : <View style={[s.box, { width: size, height: size, borderWidth: size < 24 ? 1 : 1.5, borderColor: size < 24 ? twin("#D1D1D1", "#9A9A9A") : twin("#D6D6D6", "#9A9A9A"), borderRadius: size < 24 ? 6 : 7 }]} />;
 }
 function Switch({ on }: { on: boolean }) {
   return (
-    <View style={[s.switch, { backgroundColor: on ? C.ink : EDGE, alignItems: on ? "flex-end" : "flex-start" }]}>
-      <View style={[s.knob, { backgroundColor: on ? C.lime : C.surface }]} />
+    <View style={[s.switch, { backgroundColor: on ? C.swOn : C.swOff, alignItems: on ? "flex-end" : "flex-start" }]}>
+      <View style={[s.knob, { backgroundColor: on ? C.swOnKnob : C.swOffKnob }]} />
     </View>
   );
 }
@@ -103,7 +108,7 @@ function Parts() {
         </View>
         <View style={s.row6}>
           <Press scale={0.97} outer={{ flex: 1 }} label="View listing">
-            <View style={[s.btn, { backgroundColor: SOFT, paddingVertical: 10 }]}>{I(ExternalLink, 13)}<Text style={[s.btnText, { fontSize: 14 }]}>View listing</Text></View>
+            <View style={[s.btn, { backgroundColor: C.soft, paddingVertical: 10 }]}>{I(ExternalLink, 13)}<Text style={[s.btnText, { fontSize: 14 }]}>View listing</Text></View>
           </Press>
         </View>
       </View>
@@ -115,9 +120,9 @@ function Parts() {
 function TaskHead({ icon, t, sub, tag, lime }: { icon: GlyphName; t: string; sub: string; tag: string; lime?: boolean }) {
   return (
     <View style={[s.row, { gap: 10 }]}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><G n={icon} size={18} color={C.lime} /></View>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><G n={icon} size={18} color={C.onInkLime} /></View>
       <View style={{ flex: 1, gap: 2 }}><Text style={[s.title, { fontSize: 16, lineHeight: 22 }]} numberOfLines={1} adjustsFontSizeToFit>{t}</Text><Text style={[s.sub, { fontSize: 14, lineHeight: 18 }]}>{sub}</Text></View>
-      <View style={{ height: 26, borderRadius: 13, backgroundColor: lime ? C.lime : C.surface, justifyContent: "center", paddingHorizontal: 10 }}><Text style={[s.title, { fontSize: 12, lineHeight: 16 }]}>{tag}</Text></View>
+      <View style={{ height: 26, borderRadius: 13, backgroundColor: lime ? C.lime : C.up, justifyContent: "center", paddingHorizontal: 10 }}><Text style={[s.title, { fontSize: 12, lineHeight: 16 }, lime && { color: C.onLime }]}>{tag}</Text></View>
     </View>
   );
 }
@@ -125,8 +130,8 @@ function TaskCard() {
   const { push, car } = useCars();
   return (
     <Module>
-      <TaskHead lime icon="service" t="Brake service booking" sub={`Brake noise · ${car?.name ?? "Your car"}`} tag="Task started" />
-      <View style={[s.panel, s.row8, { height: 48, paddingVertical: 0, justifyContent: "space-between" }]}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.lime, borderWidth: 1.5, borderColor: C.ink }} /><Text style={s.body} numberOfLines={1}>Finding service centers…</Text><Text style={[s.sub, { fontSize: 14 }]}>In progress</Text></View>
+      <TaskHead lime icon="service" t="Brake service" sub={`Brake noise · ${car?.name ?? "Your car"}`} tag="Task started" />
+      <View style={[s.panel, s.row8, { height: 48, paddingVertical: 0, justifyContent: "space-between" }]}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.lime, borderWidth: 1.5, borderColor: C.radioOn }} /><Text style={s.body} numberOfLines={1}>Finding service centers…</Text><Text style={[s.sub, { fontSize: 14 }]}>In progress</Text></View>
       <View style={s.row8}><Btn label="Open task" icon={<G n="next" size={16} />} onPress={() => push({ k: "task", id: "brake" })} /></View>
     </Module>
   );
@@ -146,7 +151,7 @@ function Choices({ id }: { id: number }) {
           const v = o[at[i]].replace("Nearest dealer", car?.make ? `${car.make} dealer` : "Nearest dealer");
           return (
             <Press key={t} label={`${t}: ${v}`} outer={{ width: "47%", flexGrow: 1 }} scale={edit ? 0.97 : 1} onPress={() => { if (edit && !done) setAt((l) => l.map((x, j) => (j === i ? (x + 1) % o.length : x))); }}>
-              <View style={{ height: 60, borderRadius: 18, borderCurve: "continuous", backgroundColor: "#EEEEEE", paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <View style={{ height: 60, borderRadius: 18, borderCurve: "continuous", backgroundColor: twin("#EEEEEE", C.soft), paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 4 }}>
                 <View style={{ flex: 1 }}><Text style={{ ...F.regular, fontSize: 14, lineHeight: 18, color: C.grey }}>{t}</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ ...F.medium, fontSize: 14, lineHeight: 18, color: C.ink }}>{v}</Text></View>
                 {edit && !done && <G n="next" size={14} />}
               </View>
@@ -155,7 +160,7 @@ function Choices({ id }: { id: number }) {
         })}
       </View>
       {!done && <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-        <Press label={edit ? "Done" : "Change"} scale={0.97} onPress={() => setEdit(!edit)}><View style={{ width: 110, height: 48, borderRadius: 18, borderCurve: "continuous", borderWidth: 1, borderColor: "#D5D5D5", alignItems: "center", justifyContent: "center" }}><Text style={{ ...F.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{edit ? "Done" : "Change"}</Text></View></Press>
+        <Press label={edit ? "Done" : "Change"} scale={0.97} onPress={() => setEdit(!edit)}><View style={{ width: 110, height: 48, borderRadius: 18, borderCurve: "continuous", borderWidth: 1, borderColor: C.edge, alignItems: "center", justifyContent: "center" }}><Text style={{ ...F.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{edit ? "Done" : "Change"}</Text></View></Press>
         <Main label="Looks good" onPress={() => { setSetup(null); act(id, "choices.go"); }} />
       </View>}
       {edit && !done && <Text style={{ ...F.regular, fontSize: 14, lineHeight: 18, color: C.grey, marginTop: 12 }}>Tap a tile for the next choice.</Text>}
@@ -204,7 +209,7 @@ function Where({ id }: { id: number }) {
       <Head icon={I(MapPin)} title="Where should we book it?" sub="Service center · Required" />
       {places.map((d, i) => (all || i === b.dealer) && (
         <Press key={d.name} scale={0.98} label={d.name} onPress={() => setB((v) => ({ ...v, dealer: i }))}>
-          <View style={s.dealer}>
+          <View style={[s.dealer, b.dealer !== i && { borderColor: twin(C.ink, C.edge) }]}>
             <View style={[s.row8, { justifyContent: "space-between" }]}><Text style={s.h16}>{d.name}</Text><Radio on={b.dealer === i} size={24} /></View>
             <Text style={s.sub13}>{d.city}</Text>
             {d.rating ? (
@@ -268,8 +273,8 @@ function Answered({ title, text, saved }: { title: string; text: string; saved?:
       <View style={s.row8}>
         {I(Check)}
         <Text style={[s.label, { flex: 1 }]}>{title}</Text>
-        <View style={[s.chip, { backgroundColor: saved ? C.lime : C.surface, paddingVertical: 4 }]}>
-          <Text style={[s.chipText, !saved && { color: C.grey }]}>{saved ? "Saved to profile" : "Answered"}</Text>
+        <View style={[s.chip, { backgroundColor: saved ? C.lime : C.up, paddingVertical: 4 }]}>
+          <Text style={[s.chipText, !saved && { color: C.grey }, saved && { color: C.onLime }]}>{saved ? "Saved to profile" : "Answered"}</Text>
         </View>
       </View>
       <Text style={s.sub}>{text}</Text>
@@ -292,7 +297,8 @@ function TimesDone() {
 // ── 6 · Pick days: a month, up to two days (a third replaces the oldest) ──
 function Days({ id }: { id: number }) {
   const { act, b, setB, places } = useAgentCtx();
-  const pick = (d: number) => setB((v) => ({ ...v, days: v.days.includes(d) ? v.days.filter((x) => x !== d) : [...v.days, d].slice(-2) }));
+  const [days, setDays] = useState<number[]>([]); // nothing is picked for you
+  const pick = (d: number) => { const l = days.includes(d) ? days.filter((x) => x !== d) : [...days, d].slice(-2); setDays(l); setB((v) => ({ ...v, days: l })); };
   const weeks = [0, 1, 2, 3, 4].map((w) => [0, 1, 2, 3, 4, 5, 6].map((i) => w * 7 + i + 1));
   return (
     <Module>
@@ -305,10 +311,11 @@ function Days({ id }: { id: number }) {
             <View key={wi} style={s.week}>
               {w.map((d) => {
                 if (d > 31) return <View key={d} style={s.date} />;
-                const on = b.days.includes(d), closed = CLOSED.has(d);
+                const on = days.includes(d), closed = CLOSED.has(d);
                 const cell = (
-                  <View style={[s.date, on && { backgroundColor: C.ink }, d === TODAY && !on && { borderWidth: 1, borderColor: EDGE }]}>
-                    <Text style={[s.dateText, closed && { color: FAINT }, on && { color: "#FFF" }]}>{d}</Text>
+                  <View style={[s.date, d === TODAY && !on && { borderWidth: 1, borderColor: C.edge }]}>
+                    {on && <Ink r={10} />}
+                    <Text style={[s.dateText, closed && { color: C.faint }, on && { color: C.onInk }]}>{d}</Text>
                   </View>
                 );
                 return closed ? <View key={d} style={{ flex: 1 }}>{cell}</View>
@@ -317,17 +324,17 @@ function Days({ id }: { id: number }) {
             </View>
           ))}
         </View>
-        {b.days.length > 0 && (
-          <View style={[s.row, { gap: 12 }]}>
-            {b.days.map((d) => (
-              <Press key={d} label={`Remove ${dayName(d)}`} onPress={() => pick(d)}>
+        {days.length > 0 && (
+          <AView entering={FadeIn.duration(180)} style={[s.row, { gap: 12 }]}>
+            {days.map((d) => (
+              <AView key={d} entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} layout={LinearTransition.duration(220)}><Press label={`Remove ${dayName(d)}`} onPress={() => pick(d)}>
                 <View style={[s.chip, s.row5, { paddingHorizontal: 16, paddingVertical: 12 }]}>{I(X, 14)}<Text style={s.chipText}>{dayName(d)}</Text></View>
-              </Press>
+              </Press></AView>
             ))}
-          </View>
+          </AView>
         )}
       </View>
-      <Main label="Next: pick times" onPress={() => b.days.length && act(id, "days.go")} />
+      <Main label="Next: pick times" off={!days.length} onPress={() => act(id, "days.go")} />
     </Module>
   );
 }
@@ -342,12 +349,13 @@ function DaySlots({ day, pick, onPick, tone, busy }: { day: number; pick: number
           const open = openAt(day, i), isBusy = busy === i, on = pick === i && open > 0 && !isBusy;
           const off = open === 0 || isBusy;
           const ink = on;
-          const textColor = ink ? "#FFF" : isBusy ? "#ABABAB" : open === 0 ? FAINT : C.ink;
+          const textColor = ink ? C.onInk : isBusy ? twin("#ABABAB", "#9A9A9A") : open === 0 ? C.faint : C.ink;
           return (
             <Press key={p.name} outer={{ flex: 1 }} scale={0.97} label={`${dayName(day)} ${p.name}`} onPress={() => !off && onPick(i)}>
-              <View style={[s.seg, on && { backgroundColor: C.ink }]}>
+              <View style={s.seg}>
+                {on && <Ink r={10} />}
                 <Text style={[s.label, { fontSize: 13, lineHeight: 17, color: textColor }]}>{p.name}</Text>
-                <Text style={[s.small, { color: ink ? "#FFF" : on ? C.ink : isBusy ? "#ABABAB" : open === 0 ? FAINT : C.grey }]}>
+                <Text style={[s.small, { color: ink ? C.onInk : on ? C.ink : isBusy ? twin("#ABABAB", "#9A9A9A") : open === 0 ? C.faint : C.grey }]}>
                   {isBusy ? `Busy · ${BUSY.what}` : open === 0 ? "Full" : `${p.hours} · ${open} open`}
                 </Text>
               </View>
@@ -362,14 +370,15 @@ function DaySlots({ day, pick, onPick, tone, busy }: { day: number; pick: number
 // ── 6a · Pick a time on each day ──
 function Times({ id }: { id: number }) {
   const { act, b, setB, places } = useAgentCtx();
+  const [picked, setPicked] = useState<Record<number, number>>({}), ready = b.days.every((d) => picked[d] !== undefined);
   return (
     <Module>
       <Head icon={I(Calendar)} title="What time on each day?" sub={`Open times at ${places[b.dealer].name}`} />
       <View style={[s.panel, { padding: 16, gap: 16 }]}>
-        {b.days.map((d) => <DaySlots key={d} day={d} tone="ink" pick={b.times[d]} onPick={(p) => setB((v) => ({ ...v, times: { ...v.times, [d]: p } }))} />)}
+        {b.days.map((d) => <DaySlots key={d} day={d} tone="ink" pick={picked[d]} onPick={(p) => { setPicked((v) => ({ ...v, [d]: p })); setB((v) => ({ ...v, times: { ...v.times, [d]: p } })); }} />)}
       </View>
       <SwitchRow t="Always show me open times" on={b.alwaysOpen} onPress={() => setB((v) => ({ ...v, alwaysOpen: !v.alwaysOpen }))} />
-      <Main label="Continue" onPress={() => act(id, "times.go")} />
+      <Main label={ready ? "Continue" : "Pick a time"} off={!ready} onPress={() => act(id, "times.go")} />
     </Module>
   );
 }
@@ -377,8 +386,8 @@ function Times({ id }: { id: number }) {
 // ── 6b · Share your details ──
 function Details({ id }: { id: number }) {
   const { act, b, places } = useAgentCtx();
-  const { car } = useCars();
-  const rows: [typeof Car, string][] = [[User, "Sam Carter"], [Phone, "(202) 555-0187"], [Mail, "sam@example.com"], [Car, car?.vin ? `VIN ending ${car.vin}` : `${car?.year ?? ""} ${car?.make ?? ""} ${car?.model ?? ""}`.trim()]];
+  const { car, me } = useCars();
+  const rows: [typeof Car, string][] = [[User, me.name], ...(me.phone ? [[Phone, me.phone] as [typeof Car, string]] : []), [Mail, me.email], [Car, car?.vin ? `VIN ending ${car.vin}` : `${car?.year ?? ""} ${car?.make ?? ""} ${car?.model ?? ""}`.trim()]];
   return (
     <Module>
       <Head icon={I(Shield)} title="Share your details?" sub={`${places[b.dealer].name} needs these to book`} />
@@ -404,8 +413,8 @@ function Working() {
           const done = i < b.step, now = i === b.step;
           return (
             <View key={t} style={[s.row, { gap: 10 }]}>
-              {done ? <View style={[s.dot, { backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }]}><Check size={13} color="#FFF" strokeWidth={2.5} /></View>
-                : <View style={[s.dot, { borderWidth: 1.5, borderColor: now ? C.ink : EDGE, backgroundColor: now ? C.lime : C.surface }]} />}
+              {done ? <View style={[s.dot, { backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }]}><Check size={13} color={C.onInk} strokeWidth={2.5} /></View>
+                : <View style={[s.dot, { borderWidth: 1.5, borderColor: now ? C.radioOn : C.radio, backgroundColor: now ? C.lime : C.hole }]} />}
               <Text style={[s.body, now && F.medium, !done && !now && { color: C.grey }]}>{t}</Text>
               <Text style={s.sub}>{done ? "Done" : now ? "In progress" : "Not finished"}</Text>
             </View>
@@ -438,7 +447,7 @@ function Needs({ id }: { id: number }) {
       {calendar == null ? (
         <View style={[s.panel, { borderRadius: 16, padding: 16, gap: 12 }]}>
           <View style={[s.row, { gap: 12 }]}>
-            <View style={[s.tile, { width: 40, height: 40, borderRadius: 12, backgroundColor: SOFT }]}>{I(Calendar, 18)}</View>
+            <View style={[s.tile, { width: 40, height: 40, borderRadius: 12, backgroundColor: C.soft }]}>{I(Calendar, 18)}</View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.h16}>Book when you’re free</Text>
               <Text style={s.sub13}>Connect your calendar to avoid conflicts and automatically book appointments.</Text>
@@ -490,15 +499,15 @@ function Booked() {
 
 // ── 10 · Registration renewal ──
 function Registration() {
-  const { car } = useCars();
+  const { car } = useCars(), a = useAgentCtx();
   return (
     <Module>
-      <Head icon={I(Landmark)} title="DC registration renewal" sub={`${car?.name ?? "Your car"} · expires Dec 31`} />
+      <Head icon={I(Landmark)} title="Virginia registration renewal" sub={`${car ? [car.model, car.trim].filter(Boolean).join(" ") : "Your car"} · expires Mar 31`} />
       <View style={[s.panel, { gap: 4 }]}>
         <Text style={s.sub}>Current step</Text>
-        <Text style={[s.label, { lineHeight: 18 }]}>Ready to pay. The fee is $72.</Text>
+        <Text style={[s.label, { lineHeight: 18 }]}>Ready to pay. 1 year is $45.</Text>
       </View>
-      <View style={s.row8}><Btn tone="main" label="Open DC to pay" icon={I(ExternalLink)} /></View>
+      <View style={s.row8}><Btn tone="main" label="Open the payment page" icon={<ExternalLink size={16} color={C.onInk} strokeWidth={2} />} onPress={a.script.bills.askYears} /></View>
     </Module>
   );
 }
@@ -516,7 +525,7 @@ function Fields({ rows }: { rows: { label: string; value: ReactNode; end: ReactN
     </View>
   );
 }
-const Ok = () => <View style={s.ok}><Check size={16} color={C.lime} strokeWidth={2.25} /></View>;
+const Ok = () => <View style={s.ok}><Check size={16} color={C.onInkLime} strokeWidth={2.25} /></View>;
 const Val = ({ t }: { t: string }) => <Text style={s.title}>{t}</Text>;
 
 // ── 11 · Check your details ──
@@ -528,7 +537,7 @@ function CheckCard({ id }: { id: number }) {
       <Fields rows={[
         { label: "Mileage", value: <Val t="18,420 mi" />, end: <Ok /> },
         { label: "Insurance", value: <Val t={b.insured ? "GEICO · renews Nov 30, 2026" : "GEICO · expired Nov 30"} />,
-          end: b.insured ? <Ok /> : <Press label="Update" onPress={() => setB((v) => ({ ...v, insured: true }))}><View style={s.update}><Text style={[s.title, { color: "#FFF" }]}>Update</Text></View></Press> },
+          end: b.insured ? <Ok /> : <Press label="Update" onPress={() => setB((v) => ({ ...v, insured: true }))}><View style={s.update}><Text style={[s.title, { color: C.onInk }]}>Update</Text></View></Press> },
         { label: "Registration", value: <Val t="Virginia · renews Mar 31" />, end: <Ok /> },
         { label: "Home address", value: <Val t="Alexandria, VA 22314" />, end: <Ok /> },
       ]} />
@@ -546,7 +555,7 @@ function ReceiptCard({ id }: { id: number }) {
       <Head big icon={I(Receipt)} title="Riverside Porsche" sub="Service receipt · Dec 10" />
       <Fields rows={[
         { label: "Work done", value: <Val t="Front brake pads and rotors" />, end: pen },
-        { label: "Mileage · hard to read, please check", value: <View style={s.mark}><Text style={s.title}>18,436 mi</Text></View>, end: pen },
+        { label: "Mileage · hard to read, please check", value: <View style={s.mark}><Text style={[s.title, { color: C.onLime }]}>18,436 mi</Text></View>, end: pen },
         { label: "Total paid", value: <Val t="$640.18" />, end: pen },
         { label: "Files under", value: <Val t="Brakes · Service history" />, end: pen },
       ]} />
@@ -568,7 +577,7 @@ function Analysing() {
           const done = i < read, now = i === read;
           return (
             <View key={t} style={[s.row, { height: 40 }]}>
-              <View style={[s.dot, done ? { backgroundColor: C.ink, alignItems: "center", justifyContent: "center" } : { borderWidth: 1.5, borderColor: now ? C.ink : EDGE, backgroundColor: now ? C.lime : C.surface }]}>{done && <Check size={13} color={C.lime} strokeWidth={2.5} />}</View>
+              <View style={[s.dot, done ? { backgroundColor: C.ink, alignItems: "center", justifyContent: "center" } : { borderWidth: 1.5, borderColor: now ? C.radioOn : C.radio, backgroundColor: now ? C.lime : C.hole }]}>{done && <Check size={13} color={C.onInkLime} strokeWidth={2.5} />}</View>
               <Text style={[s.body, now && F.medium, !done && !now && { color: C.grey }]}>{t}</Text><Text style={s.sub}>{done ? "Done" : now ? "In progress" : "Not finished"}</Text>
             </View>
           );
@@ -592,9 +601,9 @@ function Findings({ id }: { id: number }) {
     <Module style={PAD}>
       <Head icon={I(FileText, 18)} title={`Your ${car?.name ?? "car"} report`} sub="From your photo, details and mileage" />
       <View style={[s.panel, s.list]}>
-        <Row i={0} t="Brake pads" sub="Due in about 2 days" end={<Tag t="Book now" bg={C.lime} onPress={() => act(id, "find.book")} />} />
-        <Row i={1} t="Insurance card" sub={b.insured ? "Renews Nov 30, 2026" : "Expired Nov 30"} end={b.insured ? <Ok /> : <Tag t="Update" bg={C.ink} ink="#FFF" onPress={() => setB((v) => ({ ...v, insured: true }))} />} />
-        <Row i={2} t="20k service" sub="In 1,580 miles" end={<Tag t="Coming up" bg={SOFT} />} />
+        <Row i={0} t="Brake pads" sub="Due in about 2 days" end={<Tag t="Book now" bg={C.lime} ink={C.onLime} onPress={() => act(id, "find.book")} />} />
+        <Row i={1} t="Insurance card" sub={b.insured ? "Renews Nov 30, 2026" : "Expired Nov 30"} end={b.insured ? <Ok /> : <Tag t="Update" bg={C.ink} ink={C.onInk} onPress={() => setB((v) => ({ ...v, insured: true }))} />} />
+        <Row i={2} t="20k service" sub="In 1,580 miles" end={<Tag t="Coming up" bg={C.soft} />} />
         <Row i={3} t="Recalls" sub="None open" end={<Ok />} />
       </View>
       <View style={s.row8}><Btn label="See the full report" onPress={() => push({ k: "report" })} /></View>
@@ -613,7 +622,7 @@ function Quick({ id }: { id: number }) {
           const on = quick.picks[quick.at] === i;
           return (
             <Press key={t} scale={0.98} label={t} onPress={() => pick(i)}>
-              <View style={[s.field, { height: 51, paddingVertical: 0, borderTopWidth: i ? 1 : 0 }]}><View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 8 : 1.5, borderColor: on ? C.ink : EDGE, backgroundColor: C.surface }} /><Text style={[s.body15, on && F.medium]}>{t}</Text></View>
+              <View style={[s.field, { height: 51, paddingVertical: 0, borderTopWidth: i ? 1 : 0 }]}><View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 8 : 1.5, borderColor: on ? C.ink : C.radio, backgroundColor: C.hole }} /><Text style={[s.body15, on && F.medium]}>{t}</Text></View>
             </Press>
           );
         })}
@@ -632,7 +641,7 @@ function Yours({ id }: { id: number }) {
         { label: "Mileage", value: <Val t={car?.miles == null ? "Not added" : `${num(car.miles)} mi`} />, end: <Ok /> },
         { label: "ZIP code", value: <Val t="22314 · Alexandria, VA" />, end: <Ok /> },
         { label: "Bought from", value: <Val t="Riverside Porsche" />, end: <Ok /> },
-        { label: "Insurance", value: <Val t={b.insured ? "GEICO · renews Nov 30, 2026" : "GEICO · expired"} />, end: b.insured ? <Ok /> : <Press label="Update insurance" onPress={() => setB((v) => ({ ...v, insured: true }))}><View style={s.update}><Text style={[s.title, { color: "#FFF" }]}>Update</Text></View></Press> },
+        { label: "Insurance", value: <Val t={b.insured ? "GEICO · renews Nov 30, 2026" : "GEICO · expired"} />, end: b.insured ? <Ok /> : <Press label="Update insurance" onPress={() => setB((v) => ({ ...v, insured: true }))}><View style={s.update}><Text style={[s.title, { color: C.onInk }]}>Update</Text></View></Press> },
       ]} />
       <Main label="Looks right" onPress={() => act(id, "yours.go")} />
     </Module>
@@ -650,7 +659,7 @@ function Gaps({ id }: { id: number }) {
       <View style={[s.panel, s.list]}>
         {GAPS.map(([n, sub, logo, size], i) => (
           <Row key={n} i={i} t={n} sub={sub} pic={<View style={s.logoTile}><Image source={logo} style={{ width: size, height: size }} contentFit="contain" /></View>}
-            end={links.includes(n) ? <Ok /> : <Press label={`Connect ${n}`} onPress={() => setLinks((l) => [...l, n])}><View style={s.update}><Text style={[s.title, { color: "#FFF" }]}>Connect</Text></View></Press>} />
+            end={links.includes(n) ? <Ok /> : <Press label={`Connect ${n}`} onPress={() => setLinks((l) => [...l, n])}><View style={s.update}><Text style={[s.title, { color: C.onInk }]}>Connect</Text></View></Press>} />
         ))}
       </View>
       <View style={s.row8}><Btn tone={all ? "main" : "white"} label={links.length > 1 ? "Continue" : "Not now"} onPress={() => act(id, "gaps.go")} /></View>
@@ -673,22 +682,24 @@ function Confirm({ id }: { id: number }) {
   );
 }
 
-const CARDS: Record<Kind, (p: { id: number }) => ReactNode> = { task: TaskCard, gate: Gate, choices: Choices,
+const CARDS: Record<Kind, (p: { id: number }) => ReactNode> = { ask: AskCard, readCard: ReadCard, sendCheck: SendCard, task: TaskCard, gate: Gate, choices: Choices,
   parts: Parts, offer: Offer, where: Where, questions: Questions, answers: Answers, days: Days, daysDone: DaysDone,
   times: Times, timesDone: TimesDone, details: Details, working: Working, needs: Needs, booked: Booked,
   registration: Registration, check: CheckCard, receipt: ReceiptCard,
+  slots: V.Slots, placeAsk: V.PlaceAsk, full: V.Full, late: V.Late, visited: V.Visited, offerAuto: V.OfferAuto,
+  count: V.Count, newPlace: V.NewPlace, busy: V.Busy, nothing: V.Nothing, soon: V.Soon, plans: PlanPick, often: OftenPick, planned: Planned, note: NoteCard,
   analyse: Analysing, findings: Findings, quick: Quick, yours: Yours, gaps: Gaps, confirm: Confirm,
 };
 
-const s = StyleSheet.create({
-  module: { alignSelf: "stretch", backgroundColor: BUBBLE, borderRadius: 24, padding: 12, gap: 10, overflow: "hidden" },
+const s = styled(() => StyleSheet.create({
+  module: { alignSelf: "stretch", backgroundColor: C.bubble, borderRadius: 24, padding: 12, gap: 10, overflow: "hidden" },
   module16: { padding: 16, gap: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   row8: { flexDirection: "row", alignItems: "center", gap: 8 },
   row6: { flexDirection: "row", alignItems: "center", gap: 6 },
   row5: { flexDirection: "row", alignItems: "center", gap: 5 },
   tile: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  tileBig: { width: 36, height: 36, backgroundColor: C.surface },
+  tileBig: { width: 36, height: 36, backgroundColor: C.up },
   title: { ...F.medium, fontSize: 15, lineHeight: 20, color: C.ink, letterSpacing: -0.075 },
   h16: { ...F.medium, fontSize: 16, lineHeight: 22, color: C.ink },
   sub: { ...F.regular, fontSize: 12, lineHeight: 16, color: C.grey },
@@ -698,32 +709,32 @@ const s = StyleSheet.create({
   body: { ...F.regular, flex: 1, fontSize: 14, lineHeight: 18, color: C.ink },
   body15: { ...F.regular, flex: 1, fontSize: 15, lineHeight: 20, color: C.ink },
   price: { ...F.medium, fontSize: 23, lineHeight: 27, color: C.ink, letterSpacing: -0.46 },
-  panel: { backgroundColor: C.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  panel: { backgroundColor: C.up, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
   btnText: { ...F.medium, fontSize: 16, lineHeight: 20, color: C.ink },
-  chip: { backgroundColor: SOFT, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
+  chip: { backgroundColor: C.soft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
   chipText: { ...F.medium, fontSize: 12, lineHeight: 16, color: C.ink },
-  dealer: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.ink, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
+  dealer: { backgroundColor: C.up, borderRadius: 16, borderWidth: 1, borderColor: C.ink, paddingHorizontal: 16, paddingVertical: 14, gap: 4 },
   list: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6, gap: 0 },
   tag: { height: 32, borderRadius: 16, justifyContent: "center", paddingHorizontal: 12 },
-  logoTile: { width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderColor: "#E3E3E3", alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  tick: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderColor: DIVIDER },
+  logoTile: { width: 52, height: 52, backgroundColor: twin("transparent", C.up), borderRadius: 14, borderWidth: 1, borderColor: C.tray, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tick: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderColor: C.div },
   box: { borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  other: { ...F.regular, flex: 1, height: 40, borderRadius: 10, backgroundColor: SOFT, paddingHorizontal: 12, fontSize: 15, color: C.ink },
-  edit: { height: 40, borderRadius: 12, backgroundColor: SOFT, paddingHorizontal: 16, justifyContent: "center" },
+  other: { ...F.regular, flex: 1, height: 40, borderRadius: 10, backgroundColor: C.soft, paddingHorizontal: 12, fontSize: 15, color: C.ink },
+  edit: { height: 40, borderRadius: 12, backgroundColor: C.soft, paddingHorizontal: 16, justifyContent: "center" },
   week: { flexDirection: "row", gap: 4 },
   dow: { ...F.regular, flex: 1, textAlign: "center", fontSize: 12, lineHeight: 16, color: C.grey },
   date: { flex: 1, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   dateText: { ...F.medium, fontSize: 14, lineHeight: 18, color: C.ink },
-  segment: { flexDirection: "row", gap: 2, padding: 2, borderRadius: 12, backgroundColor: SOFT },
+  segment: { flexDirection: "row", gap: 2, padding: 2, borderRadius: 12, backgroundColor: C.soft },
   seg: { alignItems: "center", paddingVertical: 6, borderRadius: 10 },
   dot: { width: 22, height: 22, borderRadius: 11 },
   switch: { width: 32, height: 20, borderRadius: 10, padding: 2, justifyContent: "center" },
   knob: { width: 16, height: 16, borderRadius: 8 },
-  logo: { width: 28, height: 28, borderRadius: 14, backgroundColor: SOFT, borderWidth: 2, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
-  field: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderColor: DIVIDER },
+  logo: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.soft, borderWidth: 2, borderColor: C.up, alignItems: "center", justifyContent: "center" },
+  field: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderColor: C.div },
   ok: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" },
   update: { height: 40, borderRadius: 12, backgroundColor: C.ink, paddingHorizontal: 16, justifyContent: "center" },
-  pen: { width: 40, height: 40, borderRadius: 12, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" },
+  pen: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
   mark: { alignSelf: "flex-start", backgroundColor: C.lime, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-});
+}));

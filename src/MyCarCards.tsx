@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import { FadeIn, LinearTransition } from "react-native-reanimated";
 import Svg from "react-native-svg";
-import { Arc, Art, CarTop, Cell, Gauge, LINE, Price, Receipts, Ring, Rotate, Scale, Streets, TRACK, Tread, Years, type ArtId } from "./Art";
-import { Calendar, eventOn, mon } from "./Calendar";
+import { AView, View } from "./Box";
+import { Arc, Art, CarTop, Cell, Gauge, Price, Receipts, Ring, Rotate, Scale, Streets, Tread, Years, type ArtId } from "./Art";
+import { Calendar, eventOn, mon, useEvents } from "./Calendar";
 import { CityMap } from "./CityMap";
 import { G, type GlyphName } from "./Glyph";
 import { Press } from "./Press";
-import { num, useCars } from "./store";
-import { C } from "./theme";
+import { bookedOn, num, useCars } from "./store";
+import { C, styled, twin } from "./theme";
 import { Btn, T, u } from "./ui";
 import { CardLabel, Num, Plus36, Sub } from "./Widgets";
 
@@ -18,12 +19,12 @@ import { CardLabel, Num, Plus36, Sub } from "./Widgets";
    added (1865:7397), with cards that didn't load (1866:7397), and with the registration about to run out (1690:32847). */
 
 export type SheetId = "brakes" | "papers" | "warranties" | "events" | "health" | "records" | "money";
-export type CardActions = { sheet: (s: SheetId) => void; ask: (q: string) => void; receipt: () => void };
+export type CardActions = { sheet: (s: SheetId) => void; ask: (q: string) => void; receipt: () => void; rotate?: () => void };
 
 // ── shared pieces ──
 // black for the main action, white with a thin line on a white card, plain white on the grey ground
 export function Button({ label, icon, tone = "line", h = 48, onPress, outer, off }: { label: string; icon?: GlyphName; tone?: "main" | "line" | "white" | "soft"; h?: number; onPress?: () => void; outer?: object; off?: boolean }) {
-  return <Btn label={label} tone={tone} h={h} onPress={onPress} outer={outer} off={off} icon={icon && <G n={icon} size={h < 46 ? 16 : 18} color={tone === "main" ? "#FFF" : C.ink} />} />;
+  return <Btn label={label} tone={tone} h={h} onPress={onPress} outer={outer} off={off} icon={icon && <G n={icon} size={h < 46 ? 16 : 18} color={tone === "main" ? C.onInk : C.ink} />} />;
 }
 function Section({ t, note, btn, icon, onPress }: { t: string; note?: string; btn?: string; icon?: GlyphName; onPress?: () => void }) {
   return (
@@ -33,7 +34,7 @@ function Section({ t, note, btn, icon, onPress }: { t: string; note?: string; bt
     </View>
   );
 }
-export const Dots = ({ n, at }: { n: number; at: number }) => <View style={[u.row, { alignSelf: "center", gap: 6 }]}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? C.ink : "#CFCFCF" }} />)}</View>;
+export const Dots = ({ n, at }: { n: number; at: number }) => <View style={[u.row, { alignSelf: "center", gap: 6 }]}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? C.ink : twin("#CFCFCF", "#484848") }} />)}</View>;
 
 type M = { icon: GlyphName; t: string; v: string; unit?: string; s?: number; sub?: string; art?: ReactNode; onPress?: () => void; h?: number; top?: number; children?: ReactNode };
 // one card: a label, a number, a line under it and a drawing
@@ -68,7 +69,7 @@ export function Months({ h = 70, empty }: { h?: number; empty?: boolean }) {
       {SPENT.map(([m, v], i) => (
         <View key={i} style={{ flex: 1, alignItems: "center" }}>
           {v && !empty ? <View style={{ width: 44, alignItems: "center" }}><T s={12} m lh={16}>${v}</T></View> : null}
-          <View style={{ width: 16, height: v && !empty ? (v / 924) * h : 4, borderRadius: 3, marginTop: 6, backgroundColor: v && !empty ? C.ink : "#DADADA" }} />
+          <View style={{ width: 16, height: v && !empty ? (v / 924) * h : 4, borderRadius: 3, marginTop: 6, backgroundColor: v && !empty ? C.ink : twin("#DADADA", "#484848") }} />
           <T s={14} lh={18} c={C.grey} style={{ marginTop: 6 }}>{m}</T>
         </View>
       ))}
@@ -78,10 +79,10 @@ export function Months({ h = 70, empty }: { h?: number; empty?: boolean }) {
 // a quiet drawing of the streets around the shop
 export function MapArt({ h, name }: { h: number; name?: string }) {
   return (
-    <View pointerEvents="none" style={{ height: h, overflow: "hidden", backgroundColor: "#EFEFED", alignItems: "center", justifyContent: "center" }}>
+    <View pointerEvents="none" style={{ height: h, overflow: "hidden", backgroundColor: twin("#EFEFED", "#292929"), alignItems: "center", justifyContent: "center" }}>
       <View style={{ position: "absolute", left: -240, top: h / 2 - 440, width: 800, height: 1000 }}><CityMap /></View>
-      {name ? <View style={[u.row, { height: 42, borderRadius: 21, gap: 8, paddingHorizontal: 14, backgroundColor: C.ink }]}><G n="place" size={16} color={C.lime} /><T m lh={22} c="#FFF">{name}</T></View>
-        : <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><G n="place" size={14} color={C.lime} /></View>}
+      {name ? <View style={[u.row, { height: 42, borderRadius: 21, gap: 8, paddingHorizontal: 14, backgroundColor: C.ink }]}><G n="place" size={16} color={C.onInkLime} /><T m lh={22} c={C.onInk}>{name}</T></View>
+        : <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}><G n="place" size={14} color={C.onInkLime} /></View>}
     </View>
   );
 }
@@ -89,43 +90,44 @@ export const RECORDS: [GlyphName, string, string][] = [["service", "Brake fluid 
 
 
 // ── Events: a line to swipe along, or a calendar ──
-const STOPS: [string, string, number, number][] = [["Brake fluid", "Sep 22", 20, 0], ["Now", "18,420 mi", 138, 1], ["Tire rotation", "Dec 3", 256, 2], ["20k service", "20,000 mi", 374, 3], ["Tire rotation", "24,620 mi", 492, 3], ["30k service", "30,000 mi", 610, 3]];
+const STOPS: [string, string, number, number][] = [["Brake fluid", "Sep 22", 20, 0], ["Now", "18,420 mi", 138, 1], ["Tire rotation", "19,620 mi", 256, 2], ["20k service", "20,000 mi", 374, 3], ["Tire rotation", "24,620 mi", 492, 3], ["30k service", "30,000 mi", 610, 3]];
 function Events({ a }: { a: CardActions }) {
   const [cal, setCal] = useState(false);
   const [on, setOn] = useState([2026, 10, 17]);
-  const [y, m, day] = on, hit = eventOn(y, m, day);
+  const [y, m, day] = on, hit = eventOn(useEvents(), y, m, day), rot = bookedOn(useCars().tasks.find((t) => t.id === "rotation"));
+  const due = rot ? `Booked · ${[rot.day, rot.time].filter(Boolean).join(", ")}` : "Due in 1,200 miles";
   return (
-    <Animated.View layout={LinearTransition.duration(300)} style={[c.card, { marginHorizontal: 16 }]}>
+    <AView layout={LinearTransition.duration(300)} style={[c.card, { marginHorizontal: 16 }]}>
       <CardLabel icon="calendar" t="Events" />
       {!cal ? (
-        <Animated.View key="line" entering={FadeIn.duration(200)} style={{ height: 248 }}>
-          <Press label="Tire rotation, booked for Dec 3 at 10:00 AM" scale={0.99} onPress={() => a.sheet("events")} outer={{ height: 118 }} style={{ height: 118 }}><Num v="Tire rotation" top={50} /><Sub top={88}>Booked · Dec 3, 10:00 AM</Sub></Press>
+        <AView key="line" entering={FadeIn.duration(200)} style={{ height: 248 }}>
+          <Press label={`Tire rotation, ${due}`} scale={0.99} onPress={() => a.sheet("events")} outer={{ height: 118 }} style={{ height: 118 }}><Num v="Tire rotation" top={50} /><Sub top={88}>{due}</Sub></Press>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ width: 716, height: 120 }}>
-              <View style={{ position: "absolute", left: 0, top: 30, width: 716, height: 4, backgroundColor: "#E6E6E6" }} /><View style={{ position: "absolute", left: 0, top: 30, width: 174, height: 4, backgroundColor: C.ink }} />
+              <View style={{ position: "absolute", left: 0, top: 30, width: 716, height: 4, backgroundColor: twin("#E6E6E6", "#3B3B3B") }} /><View style={{ position: "absolute", left: 0, top: 30, width: 174, height: 4, backgroundColor: C.ink }} />
               {STOPS.map(([t, sub, x, k], i) => (
                 <View key={i} style={{ position: "absolute", left: x, top: 0, width: 116 }}>
-                  <View style={{ height: 63 }}>{k !== 1 && <View style={{ marginTop: 25, width: 14, height: 14, borderRadius: 7, backgroundColor: [C.ink, "", C.lime, C.surface][k], borderWidth: k === 2 ? 2 : 3, borderColor: C.ink }} />}</View>
-                  <T m lh={22}>{t}</T><T s={14} lh={18} c={C.grey} style={{ marginTop: 4 }}>{sub}</T>
+                  <View style={{ height: 63 }}>{k !== 1 && <View style={{ marginTop: 25, width: 14, height: 14, borderRadius: 7, backgroundColor: [C.ink, "", C.lime, C.surface][k], borderWidth: k === 2 ? 2 : 3, borderColor: k === 2 ? C.radioOn : C.ink }} />}</View>
+                  <T m lh={22}>{t}</T><T s={14} lh={18} c={C.grey} style={{ marginTop: 4 }}>{k === 2 && rot ? rot.day : sub}</T>
                 </View>
               ))}
               <CarTop style={{ position: "absolute", left: 114, top: 19.5 }} />
             </View>
           </ScrollView>
-        </Animated.View>
+        </AView>
       ) : (
-        <Animated.View key="cal" entering={FadeIn.duration(200)} style={{ paddingTop: 66, paddingHorizontal: 20, paddingBottom: 20 }}>
+        <AView key="cal" entering={FadeIn.duration(200)} style={{ paddingTop: 66, paddingHorizontal: 20, paddingBottom: 20 }}>
           <Calendar day={day} onDay={(...d) => setOn(d)} onMove={(y, m) => setOn([y, m, 0])} />
-          <View style={{ height: 1, backgroundColor: LINE, marginTop: 10, marginBottom: 15 }} />
+          <View style={{ height: 1, backgroundColor: C.rule, marginTop: 10, marginBottom: 15 }} />
           <View style={[u.between, { minHeight: 42, gap: 8 }]}>
-            {hit ? <><View style={{ flex: 1, gap: 2 }}><T m lh={22} numberOfLines={1} adjustsFontSizeToFit>{[hit.t, hit.at].filter(Boolean).join(" · ")}</T><T s={14} lh={18} c={C.grey}>{[`${mon(m)} ${day}`, hit.time].filter(Boolean).join(" · ")}</T></View><View style={{ borderRadius: 99, backgroundColor: "#F5F5F5", paddingHorizontal: 8, paddingVertical: 4 }}><T s={12} lh={16} c={C.grey}>{hit.src}</T></View></> : <T s={14} lh={18} c={C.grey}>{day ? `Nothing on ${mon(m)} ${day}` : "Pick a day to see what’s on"}</T>}
+            {hit ? <><View style={{ flex: 1, gap: 2 }}><T m lh={22} numberOfLines={1} adjustsFontSizeToFit>{[hit.t, hit.at].filter(Boolean).join(" · ")}</T><T s={14} lh={18} c={C.grey}>{[`${mon(m)} ${day}`, hit.time].filter(Boolean).join(" · ")}</T></View><View style={{ borderRadius: 99, backgroundColor: twin("#F5F5F5", C.soft), paddingHorizontal: 8, paddingVertical: 4 }}><T s={12} lh={16} c={C.grey}>{hit.src}</T></View></> : <T s={14} lh={18} c={C.grey}>{day ? `Nothing on ${mon(m)} ${day}` : "Pick a day to see what’s on"}</T>}
           </View>
-        </Animated.View>
+        </AView>
       )}
-      <View style={{ position: "absolute", right: 12, top: 12, width: 96, height: 44, borderRadius: 14, backgroundColor: TRACK, padding: 4, flexDirection: "row" }}>
+      <View style={{ position: "absolute", right: 12, top: 12, width: 96, height: 44, borderRadius: 14, backgroundColor: C.track, padding: 4, flexDirection: "row" }}>
         {(["list", "calendar"] as const).map((n, i) => <Press key={n} label={i ? "Calendar" : "Timeline"} onPress={() => setCal(!!i)}><View style={{ width: 44, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: cal === !!i ? C.surface : "transparent" }}><G n={n} size={20} color={cal === !!i ? C.ink : C.grey} /></View></Press>)}
       </View>
-    </Animated.View>
+    </AView>
   );
 }
 // a message with a button, for anything that needs a tap
@@ -146,7 +148,7 @@ export function ServiceTab({ a }: { a: CardActions }) {
   // once the trial is over, the booking buttons lead to the plans instead
   const go = (label: string, q: string) => <View style={{ position: "absolute", left: 20, right: 20, bottom: 20 }}><Button tone="main" label={ended ? "See plans" : label} onPress={ended ? plans : () => a.ask(q)} /></View>;
   const retry = () => store.setFailed(false);
-  const Again = ({ icon, t }: { icon: GlyphName; t: string }) => <Card icon={icon} t={t} v="Didn’t load" s={24} sub="Tap to try again" onPress={retry}><View style={c.fix}><View style={c.fixDot}><G n="rotate" size={18} color="#FFF" /></View></View></Card>;
+  const Again = ({ icon, t }: { icon: GlyphName; t: string }) => <Card icon={icon} t={t} v="Didn’t load" s={24} sub="Tap to try again" onPress={retry}><View style={c.fix}><View style={c.fixDot}><G n="rotate" size={18} color={C.onInk} /></View></View></Card>;
   const miles = car.miles ?? 18420;
   return (
     <View style={{ paddingTop: 24 }}>
@@ -154,7 +156,7 @@ export function ServiceTab({ a }: { a: CardActions }) {
         <Note s={24} big="Some of this didn’t load" sub="Everything else is up to date. Check your connection and try again."><Button tone="main" icon="rotate" label="Try all again" onPress={retry} /></Note>
       ) : due ? (
         <Wide><Card h={256} top={88} icon="idCard" t="Registration" v="21 days" unit="left" sub="I’ll fill in the DMV form" onPress={() => a.sheet("papers")}
-          art={<View style={{ position: "absolute", right: 28, top: 28, width: 134, height: 134, alignItems: "center", justifyContent: "center" }}><Svg width={134} height={134} style={StyleSheet.absoluteFill}><Ring cx={67} cy={67} r={66} len={13} from={4} color={LINE} /><Ring cx={67} cy={67} r={66} len={13} to={4} color={C.ink} sw={2.5} /></Svg><T s={28} lh={32}>31</T><T s={14} lh={18} c={C.grey}>March</T><View style={{ position: "absolute", left: 79, top: -1, width: 16, height: 16, borderRadius: 8, backgroundColor: C.lime, borderWidth: 2, borderColor: C.ink }} /></View>}>{go("Renew it", "Renew my registration")}</Card></Wide>
+          art={<View style={{ position: "absolute", right: 28, top: 28, width: 134, height: 134, alignItems: "center", justifyContent: "center" }}><Svg width={134} height={134} style={StyleSheet.absoluteFill}><Ring cx={67} cy={67} r={66} len={13} from={4} color={C.rule} /><Ring cx={67} cy={67} r={66} len={13} to={4} color={C.ink} sw={2.5} /></Svg><T s={28} lh={32}>31</T><T s={14} lh={18} c={C.grey}>March</T><View style={{ position: "absolute", left: 79, top: -1, width: 16, height: 16, borderRadius: 8, backgroundColor: C.lime, borderWidth: 2, borderColor: C.radioOn }} /></View>}>{go("Renew it", "Renew my registration")}</Card></Wide>
       ) : (
         <Wide><Card h={256} top={88} icon="brakes" t="Front brake pads" v="3 mm" unit="of 10 left" sub="About $640 to replace" onPress={() => a.sheet("brakes")} art={<Gauge x={W - 162} y={32} v={0.3} />}>{go("Book it", "Find a slot for my brake pads")}</Card></Wide>
       )}
@@ -243,8 +245,8 @@ function EmptyTab({ a }: { a: CardActions }) {
       <Wide>
         <Card h={268} icon="calendar" t="Events" v="Nothing due yet" s={28} top={54}>
           <View pointerEvents="none" style={{ position: "absolute", left: 40, right: 34, top: 120, height: 30, justifyContent: "center" }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: "#E6E6E6" }} /><CarTop style={{ position: "absolute", left: -16 }} />
-            {["50%", "96%"].map((l) => <View key={l} style={{ position: "absolute", left: l as "50%", width: 14, height: 14, borderRadius: 7, backgroundColor: C.surface, borderWidth: 2.5, borderColor: "#C4C4C4" }} />)}
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: twin("#E6E6E6", "#3B3B3B") }} /><CarTop style={{ position: "absolute", left: -16 }} />
+            {["50%", "96%"].map((l) => <View key={l} style={{ position: "absolute", left: l as "50%", width: 14, height: 14, borderRadius: 7, backgroundColor: C.surface, borderWidth: 2.5, borderColor: twin("#C4C4C4", "#9A9A9A") }} />)}
           </View>
           <Sub top={165}>{car.miles == null ? "Add your mileage and I’ll work out what’s next." : "Add your last service and I’ll work out what’s next."}</Sub>
           <View style={{ position: "absolute", left: 20, right: 20, bottom: 20 }}><Button h={44} label={car.miles == null ? "Add mileage" : "Update mileage"} onPress={miles} /></View>
@@ -255,7 +257,7 @@ function EmptyTab({ a }: { a: CardActions }) {
       <Gap />
       <Row>{[odo, <None key="d" icon="dealer" t="Service center" v="Not set" sub="Pick your favorite" w={H} go={() => store.push({ k: "finder", for: car.id })} art={<Streets pin={false} style={{ position: "absolute", left: 20, right: 20, top: 122, height: 66, borderRadius: 18 }} />} />]}</Row>
       <Section t="History" />
-      <Wide><Card icon="receipt" t="Spent in 2026" v="$0" sub="No receipts this year yet" art={<View pointerEvents="none" style={{ position: "absolute", left: 20, right: 20, top: 172, flexDirection: "row", justifyContent: "space-between" }}>{SPENT.map((_, i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: TRACK }} />)}</View>} /></Wide>
+      <Wide><Card icon="receipt" t="Spent in 2026" v="$0" sub="No receipts this year yet" art={<View pointerEvents="none" style={{ position: "absolute", left: 20, right: 20, top: 172, flexDirection: "row", justifyContent: "space-between" }}>{SPENT.map((_, i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: C.track }} />)}</View>} /></Wide>
       <Gap />
       <Row>
         {[
@@ -267,8 +269,8 @@ function EmptyTab({ a }: { a: CardActions }) {
   );
 }
 
-const c = StyleSheet.create({
+const c = styled(() => StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: 36, borderCurve: "continuous", overflow: "hidden" },
   fix: { position: "absolute", left: 0, right: 0, top: 132, alignItems: "center" },
-  fixDot: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "#FFF", backgroundColor: C.ink, alignItems: "center", justifyContent: "center" },
-});
+  fixDot: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: C.surface, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" },
+}));

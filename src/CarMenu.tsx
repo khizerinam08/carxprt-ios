@@ -1,14 +1,15 @@
 import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { AView, View } from "./Box";
 import { G } from "./Glyph";
 import { Press } from "./Press";
 import { useCars } from "./store";
-import { C } from "./theme";
-import { Btn, CarPic, EASE, SOFT, T, u } from "./ui";
+import { C, styled, twin, isDark } from "./theme";
+import { Btn, CarPic, EASE, T, u } from "./ui";
 
 /* Tap the car's name on Your car (Figma 1136:8583, 1136:8892): your cars drop down under it while the page blurs */
 
@@ -31,10 +32,10 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
   const go = (fn: () => void) => () => { onClose(); fn(); };
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={open ? "auto" : "none"}>
-      <AnimatedBlur tint="light" animatedProps={blur} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(245,245,245,0.45)" }, wash]} />
+      <AnimatedBlur tint={isDark() ? "dark" : "light"} animatedProps={blur} style={StyleSheet.absoluteFill} />
+      <AView style={[StyleSheet.absoluteFill, { backgroundColor: twin("rgba(245,245,245,0.45)", "rgba(12,12,12,0.55)") }, wash]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close your cars" />
-      <Animated.View style={[s.panel, { top, transformOrigin: "top" }, panel]}>
+      <AView style={[s.panel, { top, transformOrigin: "top" }, panel]}>
         {!cur ? (
           <View style={{ alignItems: "center", padding: 16, paddingTop: 10 }}>
             <CarPic img="cover" w={290} />
@@ -47,10 +48,10 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
             <View style={[u.between, { paddingHorizontal: 8, paddingTop: 5, paddingBottom: 1 }]}><T s={18} m lh={24}>Your cars</T><T s={14} lh={18} c={C.grey}>{store.cars.length} {store.cars.length === 1 ? "car" : "cars"}</T></View>
             <ScrollView style={{ maxHeight: Math.max(156, height - top - 330) }} contentContainerStyle={{ gap: 4 }} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
               {store.cars.map((c) => {
-                const on = c.id === cur.id, soft = { backgroundColor: on ? C.surface : SOFT };
+                const on = c.id === cur.id, soft = { backgroundColor: on ? C.surface : C.soft };
                 return (
-                  <View key={c.id} style={[u.row, { height: 76, borderRadius: 20, paddingHorizontal: 10, gap: 6, backgroundColor: on ? SOFT : C.surface }]}>
-                    <Press outer={{ flex: 1 }} scale={0.98} label={`Show ${c.name}`} onPress={go(() => store.setCurId(c.id))}>
+                  <View key={c.id} style={[u.row, { height: 76, borderRadius: 20, paddingHorizontal: 8, gap: 6, backgroundColor: on ? C.soft : C.surface, borderWidth: 2, borderColor: on ? twin("#E0E0E0", "#333333") : "transparent" }]}>
+                    <Press outer={{ flex: 1 }} scale={0.98} label={on ? `${c.name}, showing now` : `Show ${c.name}`} onPress={go(() => store.setCurId(c.id))}>
                       <View style={[u.row, { gap: 10 }]}>
                         <View style={[s.tile, soft]}><CarPic hex={c.hex} img={c.img ?? "cover"} w={c.img === "highlander" ? 58 : 64} /></View>
                         <View style={{ flex: 1 }}><T m lh={22} numberOfLines={1} ellipsizeMode="middle" adjustsFontSizeToFit minimumFontScale={0.85}>{c.name}</T><T s={14} lh={18} c={C.grey} numberOfLines={1}>{on ? "Showing now" : `${c.rental ? "Rental · " : ""}${c.year} ${c.make}`}</T></View>
@@ -68,13 +69,13 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
             </View>
           </View>
         )}
-      </Animated.View>
+      </AView>
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   panel: { position: "absolute", left: 16, right: 16, borderRadius: 28, backgroundColor: C.surface, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 32, shadowOffset: { width: 0, height: 14 } },
   tile: { width: 72, height: 52, borderRadius: 12, backgroundColor: C.surface, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   dot: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-});
+}));

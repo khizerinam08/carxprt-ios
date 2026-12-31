@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { StatusBar } from "expo-status-bar";
-import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions, TextInput } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Pressable, StyleSheet, View, useColorScheme, useWindowDimensions, TextInput } from "react-native";
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -11,17 +11,20 @@ import { GetStarted } from "./src/GetStarted";
 import { Menu, type Place } from "./src/Menu";
 import { StatesSheet } from "./src/States";
 import { CarsProvider, useCars } from "./src/store";
-import { C, CHAT, HOME, MORE, SPRING } from "./src/theme";
+import { C, CHAT, HOME, MORE, SPRING, paint, styled } from "./src/theme";
 
 /* The drawer (Figma 879:8394 → 889:18767): the menu sits underneath; Home slides right to reveal it and its
    corners round off like a card. Drag anywhere sideways or tap ☰ to open; drag back, or tap Home's edge, to close.
    The release follows the finger's speed, then springs into place. */
 
 export default function App() {
+  // the iPhone's own setting; painting first means everything under here is drawn in that look, with its state kept
+  const dark = useColorScheme() === "dark";
+  paint(dark);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={dark ? "light" : "dark"} />
         <CarsProvider><Drawer /></CarsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -39,7 +42,7 @@ function Drawer() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState(0);
   const [states, setStates] = useState(false); // prototype only: jump to the states you can't reach by tapping
-  const [ask, setAsk] = useState<{ n: number; to: "live" | "car" }>({ n: 0, to: "live" }); // the menu asks Shell to open Live mode or My car
+  const [ask, setAsk] = useState<{ n: number; to: string }>({ n: 0, to: "live" }); // the menu asks Shell to open Live mode or My car
   const [events, setEvents] = useState(false); // the Events page is over the pages
   const ev = useSharedValue(0); // 1 it covers them → 0 it has slid away
   // the pages sit side by side; x is where we are along them (Home, Chat, Tasks, More), fractional mid-swipe
@@ -53,6 +56,8 @@ function Drawer() {
     setTab(i);
     if (events) { setEvents(false); ev.value = withSpring(0, SPRING); }
   };
+  // Get started is back up, so what comes after it begins on Home
+  useEffect(() => { if (!cars.introRun) return; const t = setTimeout(() => toTab(HOME, true), 700); return () => clearTimeout(t); }, [cars.introRun]);
   const place = (to: Place) => {
     hadKeyboard.current = false;
     if (to === "home") toTab(HOME);
@@ -146,21 +151,21 @@ function Drawer() {
       <View style={s.root}>
         <Animated.View style={[StyleSheet.absoluteFill, menu]}>
           <Menu open={open} width={OPEN} onClose={() => go(0)} onPlace={place}
-            onChat={() => { toTab(CHAT); go(0); }} onAccount={() => { hadKeyboard.current = false; go(0); setTimeout(cars.startIntro, 260); }} onStates={() => { hadKeyboard.current = false; setStates(true); go(0); }} />
+            onChat={() => { toTab(CHAT); go(0); }} onAccount={() => { hadKeyboard.current = false; go(0); cars.push({ k: "settings" }); }} onStates={() => { hadKeyboard.current = false; setStates(true); go(0); }} />
         </Animated.View>
         <Animated.View style={[s.home, home]}>
-          <Shell tab={tab} x={x} onTab={toTab} onMenu={() => go(1)} onLock={(v) => { locked.value = v; }} ask={ask} events={events} ev={ev} inputRef={inputRef} />
+          <Shell key={cars.born} tab={tab} x={x} onTab={toTab} onMenu={() => go(1)} onLock={(v) => { locked.value = v; }} ask={ask} events={events} ev={ev} inputRef={inputRef} />
           {/* while open, Home's visible edge closes the menu */}
           {open && <Pressable style={StyleSheet.absoluteFill} onPress={() => go(0)} accessibilityLabel="Close menu" />}
         </Animated.View>
-        <StatesSheet open={states} onClose={() => setStates(false)} />
+        <StatesSheet open={states} onClose={() => setStates(false)} onScene={(k) => { go(0); setAsk((a) => ({ n: a.n + 1, to: `scene:${k}` })); }} />
         {cars.intro && <GetStarted key={cars.introRun} />}
       </View>
     </GestureDetector>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: C.surface },
   home: { flex: 1, overflow: "hidden", borderColor: C.line, backgroundColor: C.bg },
-});
+}));

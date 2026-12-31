@@ -1,20 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "./Box";
 import { Tread } from "./Art";
 import { G, type GlyphName } from "./Glyph";
 import { Button, Months, RECORDS, type CardActions, type SheetId } from "./MyCarCards";
 import { Sheet } from "./Overlays";
 import { Press } from "./Press";
-import { useCars } from "./store";
-import { C } from "./theme";
-import { SOFT, T, Tick, u } from "./ui";
+import { bookedOn, useCars } from "./store";
+import { C, styled, twin } from "./theme";
+import { T, Tick, u } from "./ui";
 
 /* The details behind each My car card (Figma 1690:31783, 31941, 32115, 32287, 32471, 32649) */
 
-const Soft = ({ children, style }: { children: ReactNode; style?: object }) => <View style={[{ backgroundColor: SOFT, borderRadius: 20, padding: 16 }, style]}>{children}</View>;
-const Prog = ({ v, color = C.ink }: { v: number; color?: string }) => <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E0E0E0", overflow: "hidden" }}><View style={{ width: `${v * 100}%`, height: 6, borderRadius: 3, backgroundColor: color }} /></View>;
+const Soft = ({ children, style }: { children: ReactNode; style?: object }) => <View style={[{ backgroundColor: C.soft, borderRadius: 20, padding: 16 }, style]}>{children}</View>;
+const Prog = ({ v, color = C.ink }: { v: number; color?: string }) => <View style={{ height: 6, borderRadius: 3, backgroundColor: twin("#E0E0E0", "#484848"), overflow: "hidden" }}><View style={{ width: `${v * 100}%`, height: 6, borderRadius: 3, backgroundColor: color }} /></View>;
 const Row = ({ icon, t, sub, end }: { icon: GlyphName; t: string; sub: string; end?: ReactNode }) => (
   <View style={[u.row, { gap: 14 }]}><View style={s.disc}><G n={icon} size={20} /></View><View style={{ flex: 1, gap: 6 }}><T m lh={22}>{t}</T><T s={14} lh={18} c={C.grey}>{sub}</T></View>{end}</View>
 );
@@ -41,6 +42,7 @@ export function MyCarSheet({ id, onClose, a }: { id: SheetId | null; onClose: ()
   const then = (fn: () => void) => () => { onClose(); fn(); };
   const plans = then(() => store.push({ k: "plans" }));
   const act = (label: string, q: string, tone: "main" | "line") => store.ended ? <Button h={48} tone={tone} label="See plans" onPress={plans} /> : <Button h={48} tone={tone} label={label} onPress={then(() => a.ask(q))} />;
+  const rot = bookedOn(store.tasks.find((t) => t.id === "rotation"));
   const body = {
     brakes: () => <>
       <Soft><View style={u.between}><T s={24} m lh={28}>3 mm left</T><T s={14} lh={18} c={C.grey}>of 10 mm</T></View><View style={{ marginTop: 14 }}><Prog v={0.3} /></View></Soft>
@@ -58,8 +60,8 @@ export function MyCarSheet({ id, onClose, a }: { id: SheetId | null; onClose: ()
       <Button label="Add a plan" onPress={then(a.receipt)} />
     </>,
     events: () => <>
-      {([["tires", "Tire rotation", "Booked · Dec 3, 10:00 AM", 0.24, "1,200 mi left"], ["service", "Regular checkup", "20k service · in about 2 months", 0.16, "1,580 mi left"]] as const).map(([ic, t, sub, v, left]) => <Soft key={t}><Row icon={ic} t={t} sub={sub} /><View style={{ marginTop: 14, marginBottom: 14 }}><Prog v={1 - v} /></View><T s={14} lh={18} c={C.grey}>{left}</T></Soft>)}
-      <View style={{ gap: 20 }}>{act("Change booking", "Change my tire rotation booking", "main")}<Button h={48} label="Update mileage" onPress={then(() => store.push({ k: "driving" }))} /></View>
+      {([["tires", "Tire rotation", rot ? `Booked · ${[rot.day, rot.time].filter(Boolean).join(", ")}` : "Every 6 months or 5,000 miles", 0.24, "1,200 mi left"], ["service", "Regular checkup", "20k service · in about 2 months", 0.16, "1,580 mi left"]] as const).map(([ic, t, sub, v, left]) => <Soft key={t}><Row icon={ic} t={t} sub={sub} /><View style={{ marginTop: 14, marginBottom: 14 }}><Prog v={1 - v} /></View><T s={14} lh={18} c={C.grey}>{left}</T></Soft>)}
+      <View style={{ gap: 20 }}>{store.ended || !a.rotate ? act("Book it", "Book my tire rotation", "main") : <Button h={48} tone="main" label={rot ? "Change booking" : "Book it"} onPress={then(a.rotate)} />}<Button h={48} label="Update mileage" onPress={then(() => store.push({ k: "driving" }))} /></View>
     </>,
     health: () => <>
       <View style={{ flexDirection: "row", gap: 10, height: 244 }}>
@@ -94,4 +96,4 @@ export function MyCarSheet({ id, onClose, a }: { id: SheetId | null; onClose: ()
     </Sheet>
   );
 }
-const s = StyleSheet.create({ disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" } });
+const s = styled(() => StyleSheet.create({ disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: twin(C.surface, C.soft), alignItems: "center", justifyContent: "center" } }));

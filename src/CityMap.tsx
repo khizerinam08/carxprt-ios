@@ -1,4 +1,5 @@
 import Svg, { G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
+import { twin } from "./theme";
 
 /* The city map behind the service-center finder and the ZIP code screen (Figma 1099:8355, 800 x 1000) */
 
@@ -12,16 +13,16 @@ const NAMES: [string, number, number, number, number][] = [["King St", 300, 440,
 export function CityMap() {
   return (
     <Svg width={800} height={1000} viewBox="0 0 800 1000">
-      <Rect width={800} height={1000} fill="#EAEAE8" />
-      {PARKS.map(([x, y, d]) => <Path key={x} d={d} transform={`translate(${x} ${y})`} fill="#DFE8C4" />)}
-      {DOWN.map(([x, y, l], i) => <Line key={i} x1={0} y1={0} x2={0} y2={l} transform={`translate(${x} ${y}) rotate(-9)`} stroke="#FFF" strokeWidth={5} />)}
-      {ACROSS.map(([x, y, l], i) => <Line key={i} x1={0} y1={0} x2={l} y2={0} transform={`translate(${x} ${y}) rotate(-9)`} stroke="#FFF" strokeWidth={5} />)}
-      <Path transform="translate(555.2 -20)" d="M4.7 0C-15.2 110 34.7 190 19.7 300C6.7 400 54.7 470 40.7 580C28.7 680 84.7 760 64.7 860C54.7 920 84.7 980 74.7 1060L264.7 1060L264.7 0Z" fill="#D3DEE3" />
-      {MAIN.map(([x, y, d]) => <Path key={d} d={d} transform={`translate(${x} ${y})`} stroke="#FFF" strokeWidth={12} fill="none" />)}
+      <Rect width={800} height={1000} fill={twin("#EAEAE8", "#333333")} />
+      {PARKS.map(([x, y, d]) => <Path key={x} d={d} transform={`translate(${x} ${y})`} fill={twin("#DFE8C4", "#3B3B3B")} />)}
+      {DOWN.map(([x, y, l], i) => <Line key={i} x1={0} y1={0} x2={0} y2={l} transform={`translate(${x} ${y}) rotate(-9)`} stroke={twin("#FFF", "#262626")} strokeWidth={5} />)}
+      {ACROSS.map(([x, y, l], i) => <Line key={i} x1={0} y1={0} x2={l} y2={0} transform={`translate(${x} ${y}) rotate(-9)`} stroke={twin("#FFF", "#262626")} strokeWidth={5} />)}
+      <Path transform="translate(555.2 -20)" d="M4.7 0C-15.2 110 34.7 190 19.7 300C6.7 400 54.7 470 40.7 580C28.7 680 84.7 760 64.7 860C54.7 920 84.7 980 74.7 1060L264.7 1060L264.7 0Z" fill={twin("#D3DEE3", "#1C1C1C")} />
+      {MAIN.map(([x, y, d]) => <Path key={d} d={d} transform={`translate(${x} ${y})`} stroke={twin("#FFF", "#262626")} strokeWidth={12} fill="none" />)}
       <G transform="translate(-20 770)">
-        {([["#CFCFCC", 20], ["#FFF", 15], ["#DADAD6", 1.5]] as const).map(([c, w]) => <Path key={c} d={BELT} stroke={c} strokeWidth={w} fill="none" />)}
+        {([[twin("#CFCFCC", "#484848"), 20], [twin("#FFF", "#262626"), 15], [twin("#DADAD6", "#5C5C5C"), 1.5]] as const).map(([c, w]) => <Path key={c} d={BELT} stroke={c} strokeWidth={w} fill="none" />)}
       </G>
-      {NAMES.map(([t, x, y, r, s]) => <SvgText key={t} transform={`translate(${x} ${y}) rotate(${r})`} fontSize={s} fontFamily="Helvetica Neue" fill="#80807E">{t}</SvgText>)}
+      {NAMES.map(([t, x, y, r, s]) => <SvgText key={t} transform={`translate(${x} ${y}) rotate(${r})`} fontSize={s} fontFamily="Helvetica Neue" fill={twin("#80807E", "#B0B0B0")}>{t}</SvgText>)}
     </Svg>
   );
 }

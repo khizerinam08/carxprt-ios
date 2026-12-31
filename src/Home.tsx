@@ -1,7 +1,8 @@
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
+import { AView, View } from "./Box";
 import { Camera, Gauge } from "./sheetIcons";
-import { Keyboard, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Keyboard, StyleSheet, useWindowDimensions } from "react-native";
 import Animated, { FadeOut, useAnimatedKeyboard, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
@@ -11,21 +12,20 @@ import { G } from "./Glyph";
 import { Nudges, type Nudge } from "./Nudges";
 import type { Msg } from "./Agent";
 import { Chat } from "./Chat";
-import { INTRO_BG } from "./Intro";
 import { ProgressiveBlur } from "./ProgressiveBlur";
 import { PullHint, usePull } from "./Pull";
-import { WRENCH } from "./svgs";
+import { toned, WRENCH } from "./svgs";
 import { useCars } from "./store";
-import { C, F } from "./theme";
+import { C, F, styled } from "./theme";
 import { EASE } from "./ui";
 
 /* The chat tab (Figma 879:8394, 1690:20914): the car on top, a greeting and the agent's nudge card.
    The composer and tab bar live in Shell; the Home tab itself is CarPage */
 
-type Props = { onMenu: () => void; onCall: () => void; onCar: () => void; onPressIn: () => void; onPressOut: () => void; onAsk: (q: string) => void; onReceipt: () => void; active: boolean; bottom: number; msgs: Msg[]; prev: boolean; onPrev: () => void; typing: boolean; streamId: number | null; status: string | null };
+type Props = { onMenu: () => void; onCall: () => void; onCar: () => void; onPressIn: () => void; onPressOut: () => void; onAsk: (q: string) => void; onReceipt: () => void; active: boolean; bottom: number; over: number; onAway: (v: boolean) => void; back: number; msgs: Msg[]; prev: boolean; onPrev: () => void; typing: boolean; streamId: number | null; status: string | null };
 
 /* A greeting until you send something; then it becomes the chat (bubbles styled like Figma 904:18975) */
-export function ChatHome({ onMenu, onCall, onCar, onPressIn, onPressOut, onAsk, onReceipt, active, bottom, msgs, prev, onPrev, typing, streamId, status }: Props) {
+export function ChatHome({ onMenu, onCall, onCar, onPressIn, onPressOut, onAsk, onReceipt, active, bottom, over, onAway, back, msgs, prev, onPrev, typing, streamId, status }: Props) {
   const chat = msgs.length > 0;
   const { car, push, who } = useCars();
   const insets = useSafeAreaInsets();
@@ -62,9 +62,9 @@ export function ChatHome({ onMenu, onCall, onCar, onPressIn, onPressOut, onAsk, 
 
   // what to do next, the most pressing first
   const nudges: Nudge[] = car?.full ? [
-    { icon: <View style={{ transform: [{ rotate: "-38deg" }] }}><SvgXml xml={WRENCH} width={48} height={18} /></View>, title: "Brake pads due in 2 days", hint: "Want me to find a slot?", body: "I’ll find a time that fits your week. You approve the cost before I book.", btn: "Find a slot", go: () => onAsk("Find a slot for my brake pads") },
+    { icon: <View style={{ transform: [{ rotate: "-38deg" }] }}><SvgXml xml={toned(WRENCH)} width={48} height={18} /></View>, title: "Brake pads due in 2 days", hint: "Want me to find a slot?", body: "I’ll find a time that fits your week. You approve the cost before I book.", btn: "Find a slot", go: () => onAsk("Find a slot for my brake pads") },
     { icon: <G n="receipt" size={28} />, title: "File my invoice", hint: "From the wheel alignment", body: "My wheel alignment is done. Send me the invoice and I’ll keep it with my records.", btn: "Upload the invoice", go: onReceipt },
-    { icon: <G n="document" size={28} />, title: "Renew my registration", hint: "I can do it online", body: "DC lets me renew online. I’ll fill in the form and you approve it.", btn: "Start my renewal", go: () => onAsk("Renew my registration") },
+    { icon: <G n="document" size={28} />, title: "Renew my registration", hint: "I can do it online", body: "Virginia lets me renew online. I’ll fill in the form and you approve it.", btn: "Start my renewal", go: () => onAsk("Renew my registration") },
   ] : car ? [
     { icon: <Gauge size={28} color={C.ink} strokeWidth={1.75} />, title: "Let me look myself over", hint: "I don’t know myself well yet.", body: "I’ll go through what I know and tell you what’s missing.", btn: "Look me over", go: () => onAsk("Analyse my car") },
     ...(!car.plate && !car.vin ? [{ icon: <G n="idCard" size={28} />, title: "Add my plate or VIN", hint: "It fills in the rest", body: "It tells me my service dates, recalls and registration.", btn: "Add my details", go: () => push({ k: "edit", id: car.id }) }] : []),
@@ -74,9 +74,9 @@ export function ChatHome({ onMenu, onCall, onCar, onPressIn, onPressOut, onAsk, 
   // in a chat the conversation scrolls up under the header, which floats on a progressive blur
   const HEAD = 98; // car + chip, and the space above them
   if (chat) return (
-    <View style={[s.root, { backgroundColor: INTRO_BG }]}>
-      <Chat key="chat" rise={rise.current} msgs={msgs} typing={typing} streamId={streamId} onPrev={prev ? onPrev : undefined} bottom={bottom} top={insets.top + HEAD + 34} />
-      <ProgressiveBlur height={insets.top + HEAD + 44} tint={INTRO_BG} />
+    <View style={[s.root, { backgroundColor: C.bg }]}>
+      <Chat key="chat" rise={rise.current} msgs={msgs} typing={typing} streamId={streamId} onPrev={prev ? onPrev : undefined} bottom={bottom} over={over} onAway={onAway} back={back} top={insets.top + HEAD + 34} />
+      <ProgressiveBlur height={insets.top + HEAD + 44} tint={C.bg} />
       {header}
     </View>
   );
@@ -85,23 +85,23 @@ export function ChatHome({ onMenu, onCall, onCar, onPressIn, onPressOut, onAsk, 
     <View style={s.root}>
       {/* greeting and the nudge. It's a scroll view only so a swipe down pulls the keyboard away with the finger,
           the way Messages does */}
-      <Animated.ScrollView key="hello" exiting={FadeOut.duration(160)} ref={list} onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={[s.middle, { paddingTop: insets.top + 96, paddingBottom: bottom + 60 }]} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" alwaysBounceVertical showsVerticalScrollIndicator={false}>
-        <Animated.View style={[{ alignItems: "center" }, mid]}>
+      <Animated.ScrollView key="hello" exiting={FadeOut.duration(160)} ref={list} onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={[s.middle, { paddingTop: insets.top + 96, paddingBottom: bottom + 60 + over }]} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" alwaysBounceVertical showsVerticalScrollIndicator={false}>
+        <AView style={[{ alignItems: "center" }, mid]}>
         <Animated.Text style={s.hey}>Hey {who}!</Animated.Text>
         <Animated.Text style={s.sub}>{car ? `Any updates on your ${car.name}?` : "Let’s add your first car."}</Animated.Text>
-        <Animated.View style={cards}><Nudges key={car?.id ?? 0} list={nudges} open={open} p={p} onOpen={() => spread(true)} width={width - 44} /></Animated.View>
-        </Animated.View>
+        <AView style={cards}><Nudges key={car?.id ?? 0} list={nudges} open={open} p={p} onOpen={() => spread(true)} width={width - 44} /></AView>
+        </AView>
       </Animated.ScrollView>
-      {prev && <Animated.View key="hint" exiting={FadeOut.duration(120)} pointerEvents={open ? "none" : "box-none"} style={[{ position: "absolute", left: 0, right: 0, top: insets.top + HEAD + 2 }, hint]}><PullHint y={pull.y} full={pull.full} onPress={openPrev} /></Animated.View>}
+      {prev && <AView key="hint" exiting={FadeOut.duration(120)} pointerEvents={open ? "none" : "box-none"} style={[{ position: "absolute", left: 0, right: 0, top: insets.top + HEAD + 2 }, hint]}><PullHint drop y={pull.y} full={pull.full} onPress={openPrev} /></AView>}
       {shade && <ProgressiveBlur height={insets.top + HEAD + 44} tint={C.bg} />}
       {header}
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   middle: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   hey: { ...F.medium, fontSize: 28, color: C.ink, letterSpacing: -0.5 },
   sub: { ...F.regular, fontSize: 20, lineHeight: 25, color: C.grey, marginTop: 4, marginHorizontal: 24, textAlign: "center" },
-});
+}));

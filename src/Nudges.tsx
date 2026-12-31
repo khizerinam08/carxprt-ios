@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { AView, View } from "./Box";
 import { Button } from "./MyCarCards";
-import { C, F } from "./theme";
+import { C, F, styled } from "./theme";
 
 /* What the car could do next, on the chat's opening screen. Closed, it's one card with the next peeking out under it; tap
    it and the same cards slide apart into a full list, each with what it does and a button. `p` is 0 closed, 1 open. */
@@ -12,10 +13,10 @@ const SHUT = 78; // a card's height in the stack
 export function Nudges({ list, open, p, onOpen, width }: { list: Nudge[]; open: boolean; p: SharedValue<number>; onOpen: () => void; width: number }) {
   const all = useAnimatedStyle(() => ({ marginBottom: list.length > 1 ? interpolate(p.value, [0, 1], [-18, 0]) : 0 })); // the peek doesn't count when it's centred
   return (
-    <Animated.View style={[{ width, marginTop: 24 }, all]}>
+    <AView style={[{ width, marginTop: 24 }, all]}>
       {list.map((n, i) => <One key={n.title} n={n} i={i} p={p} width={width} open={open} />)}
       {!open && <Pressable accessibilityRole="button" accessibilityLabel={`${list[0].title}. ${list[0].hint}`} onPress={list.length > 1 ? onOpen : list[0].go} style={[StyleSheet.absoluteFill, { zIndex: 9 }]} />}
-    </Animated.View>
+    </AView>
   );
 }
 
@@ -32,27 +33,27 @@ function One({ n, i, p, width, open }: { n: Nudge; i: number; p: SharedValue<num
   const title = useAnimatedStyle(() => ({ transform: [{ translateY: 10 * p.value }] })); // to the middle, once the hint is gone
   const more = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.35, 0.9], [0, 1], "clamp") }));
   return (
-    <Animated.View style={[s.card, { zIndex: 8 - i }, card]}>
+    <AView style={[s.card, { zIndex: 8 - i }, card]}>
       <View style={s.clip}>
-        <Animated.View style={[s.inner, inside]} onLayout={(e) => { full.value = e.nativeEvent.layout.height; }}>
+        <AView style={[s.inner, inside]} onLayout={(e) => { full.value = e.nativeEvent.layout.height; }}>
           <View style={s.head}>
             <View style={s.ill}>{n.icon}</View>
             <View style={{ flex: 1 }}>
-              <Animated.View style={title}><Text style={s.title} numberOfLines={1}>{n.title}</Text></Animated.View>
-              <Animated.View style={hint}><Text style={s.hint} numberOfLines={1}>{n.hint}</Text></Animated.View>
+              <AView style={title}><Text style={s.title} numberOfLines={1}>{n.title}</Text></AView>
+              <AView style={hint}><Text style={s.hint} numberOfLines={1}>{n.hint}</Text></AView>
             </View>
           </View>
-          <Animated.View style={[{ paddingHorizontal: 10, paddingBottom: 10 }, more]} accessibilityElementsHidden={!open} importantForAccessibility={open ? "auto" : "no-hide-descendants"}>
+          <AView style={[{ paddingHorizontal: 10, paddingBottom: 10 }, more]} accessibilityElementsHidden={!open} importantForAccessibility={open ? "auto" : "no-hide-descendants"}>
             <Text style={s.body}>{n.body}</Text>
             <Button tone={i ? "soft" : "main"} h={48} label={n.btn} onPress={n.go} />
-          </Animated.View>
-        </Animated.View>
+          </AView>
+        </AView>
       </View>
-    </Animated.View>
+    </AView>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   card: { borderRadius: 24, borderCurve: "continuous", backgroundColor: C.surface, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   clip: { flex: 1, borderRadius: 24, borderCurve: "continuous", overflow: "hidden" },
   inner: { position: "absolute", left: 0, right: 0, top: 0, padding: 11 },
@@ -61,4 +62,4 @@ const s = StyleSheet.create({
   title: { ...F.medium, fontSize: 16, lineHeight: 20, color: C.ink },
   hint: { ...F.regular, fontSize: 14, lineHeight: 18, color: C.ink, marginTop: 2 },
   body: { ...F.regular, fontSize: 16, lineHeight: 22, color: C.grey, marginTop: 8, marginBottom: 16 },
-});
+}));

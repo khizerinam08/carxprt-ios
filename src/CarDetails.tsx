@@ -1,7 +1,8 @@
 import { BlurView } from "expo-blur";
+import { AView, View } from "./Box";
 import { Activity as Pulse, Car as CarIcon, Clock, Eye, MapPin, X, type LucideIcon } from "./sheetIcons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import Animated, { Easing, Extrapolation, interpolate, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,14 +12,13 @@ import { Sheet } from "./Overlays";
 import { Press } from "./Press";
 import { SplitBar } from "./Profiles";
 import { DAYS, MONTHLY_MI, TIMES, VISIT, fullName, num, useCars } from "./store";
-import { C } from "./theme";
-import { Btn, CarPic, Round, SOFT, T, Tick, picRatio, u } from "./ui";
+import { C, twin, styled, isDark } from "./theme";
+import { Btn, CarPic, Round, T, Tick, picRatio, u } from "./ui";
 
 /* Car details (Figma 1008:8287): tap the car at the top of the chat and the page opens out of it to fill the screen.
    The car itself glides from the header to its place here; × folds it all back. It fits one screen, no scrolling. */
 
 export type Rect = { x: number; y: number; w: number; h: number };
-const GROUND = "#F3F3F3";
 const OPEN = { duration: 560, easing: Easing.bezier(0.22, 1, 0.36, 1) }; // long, soft settle; no overshoot
 const SHUT = { duration: 380, easing: Easing.bezier(0.4, 0, 0.2, 1) };
 const AnimatedBlur = Animated.createAnimatedComponent(BlurView);
@@ -86,10 +86,10 @@ export function CarDetails({ from, onShown, onClosed, onAsk }: { from: Rect | nu
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <AnimatedBlur tint="light" animatedProps={blur} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[{ position: "absolute", backgroundColor: GROUND, overflow: "hidden" }, page]}>
+      <AnimatedBlur tint={isDark() ? "dark" : "light"} animatedProps={blur} style={StyleSheet.absoluteFill} />
+      <AView style={[{ position: "absolute", backgroundColor: twin("#F3F3F3", "#0C0C0C"), overflow: "hidden" }, page]}>
         {/* laid out at full size from the start, so nothing reflows while the page opens around it */}
-        <Animated.View style={[{ width: W, height: H, paddingTop: top }, body]}>
+        <AView style={[{ width: W, height: H, paddingTop: top }, body]}>
           <View style={{ flexDirection: "row", paddingHorizontal: 16, height: 62 }}>
             <View style={{ flex: 1, paddingLeft: 4 }}><T s={28} m lh={34} numberOfLines={1}>{car.name}</T><T s={14} lh={18} c={C.grey}>{fullName(car)}</T></View>
             <Round Icon={X} label="Close car details" onPress={() => close()} />
@@ -102,7 +102,7 @@ export function CarDetails({ from, onShown, onClosed, onAsk }: { from: Rect | nu
               onScroll={(e) => setAt(Math.max(0, Math.min(list.length - 1, Math.round(e.nativeEvent.contentOffset.x / 328))))} scrollEventThrottle={32}>
               {list.map((v, i) => (
                 <View key={v.title} style={s.visit}>
-                  <View style={[s.date, { backgroundColor: i ? SOFT : C.lime }]}><T s={14} m lh={18}>{v.dow}</T><T s={44} m lh={50}>{v.day}</T><T s={14} m lh={18}>{v.month}</T></View>
+                  <View style={[s.date, { backgroundColor: i ? C.soft : C.lime }]}><T s={14} m lh={18} c={i ? C.ink : C.onLime}>{v.dow}</T><T s={44} m lh={50} c={i ? C.ink : C.onLime}>{v.day}</T><T s={14} m lh={18} c={i ? C.ink : C.onLime}>{v.month}</T></View>
                   <View style={{ flex: 1, paddingVertical: 1 }}>
                     <T s={20} m lh={25}>{v.title}</T>
                     <View style={{ gap: 7, marginTop: 9 }}>
@@ -115,7 +115,7 @@ export function CarDetails({ from, onShown, onClosed, onAsk }: { from: Rect | nu
             </ScrollView>
           ) : (
             <View style={[s.visit, { width: W - 40, marginHorizontal: 20, marginTop: 12 }]}>
-              <View style={[s.date, { backgroundColor: SOFT }]}><T s={44} m lh={50} c="#B0B0B0">––</T></View>
+              <View style={[s.date, { backgroundColor: C.soft }]}><T s={44} m lh={50} c={twin("#B0B0B0", "#9A9A9A")}>––</T></View>
               <View style={{ flex: 1, justifyContent: "center", gap: 4 }}>
                 <T s={20} m lh={25}>Nothing booked yet</T><T s={14} lh={18} c={C.grey}>Ask me to book a service and it shows up here.</T>
                 <View style={{ marginTop: 10 }}><Btn h={44} label="Book a service" onPress={() => close(() => onAsk("Book a service"))} /></View>
@@ -128,7 +128,7 @@ export function CarDetails({ from, onShown, onClosed, onAsk }: { from: Rect | nu
               <SplitBar drive={car.drive} /><View style={[u.between, { marginTop: 5 }]}><T s={12} lh={16} c={C.grey}>City</T><T s={12} lh={16} c={C.grey}>Highway</T></View>
             </Profile>
             <Profile t="Booking profile" foot={`${TIMES[car.time][0]}s · ${VISIT[car.visit]}`.replace("Middays", "Midday")} onPress={() => store.push({ k: "booking" })}>
-              <View style={u.between}>{DAYS.map((x, i) => <View key={i} style={{ width: 18, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: car.days[i] ? C.lime : SOFT }}><T s={11} m={car.days[i]} lh={14} c={car.days[i] ? C.ink : C.grey}>{x}</T></View>)}</View>
+              <View style={u.between}>{DAYS.map((x, i) => <View key={i} style={{ width: 18, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: car.days[i] ? C.lime : C.soft }}><T s={11} m={car.days[i]} lh={14} c={car.days[i] ? C.onLime : C.grey}>{x}</T></View>)}</View>
             </Profile>
           </View>
 
@@ -141,13 +141,13 @@ export function CarDetails({ from, onShown, onClosed, onAsk }: { from: Rect | nu
               <Eye size={18} color={C.ink} strokeWidth={2} /><View style={{ flex: 1 }}><T s={15} m lh={20}>What car info I can see</T></View><Chev />
             </Press>
           </View>
-        </Animated.View>
-      </Animated.View>
+        </AView>
+      </AView>
 
       {/* the car, gliding from the chat header onto the page */}
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: place.x, top: place.y, width: picW, height: picH, transformOrigin: "left top" }, carStyle]}>
+      <AView pointerEvents="none" style={[{ position: "absolute", left: place.x, top: place.y, width: picW, height: picH, transformOrigin: "left top" }, carStyle]}>
         <CarPic img={car.img} w={picW} onDisplay={start} />
-      </Animated.View>
+      </AView>
 
       <Sheet open={sees} onClose={() => setSees(false)}>
         <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: insets.bottom + 10, gap: 14 }}>
@@ -172,7 +172,7 @@ function Profile({ t, foot, children, onPress }: { t: string; foot: string; chil
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   visit: { width: 318, height: 176, borderRadius: 24, backgroundColor: C.surface, padding: 16, flexDirection: "row", gap: 16 },
   date: { width: 88, height: 144, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 2 },
-});
+}));

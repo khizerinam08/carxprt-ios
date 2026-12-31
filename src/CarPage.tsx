@@ -4,13 +4,14 @@ import {
   type LucideIcon,
 } from "./sheetIcons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { GestureDetector, ScrollView, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing, FadeIn, FadeOut, LinearTransition, ZoomIn, cancelAnimation, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { AView, View } from "./Box";
 import { Glass } from "./Glass";
 import { homeStage, type Stage } from "./CarStage";
 import { SetupCard } from "./FirstTime";
@@ -19,7 +20,7 @@ import { BurgerIcon } from "./icons";
 import { Press } from "./Press";
 import { ShowMe } from "./ShowMe";
 import { useCars, type Route as AddRoute } from "./store";
-import { C, F, SPRING } from "./theme";
+import { C, F, SPRING, styled, twin } from "./theme";
 import { AddedPill, WidgetBody, pack, type Spot, type WidgetId, type Widgets } from "./Widgets";
 import { CarPic } from "./ui";
 
@@ -27,7 +28,6 @@ import { CarPic } from "./ui";
    has gaps gets the Get set up cards first. Hold one (or tap +) to edit: they wobble, − removes one, drag moves it, Done finishes (964:8549).
    + also opens the Add widgets sheet (965:8293), which lives in Shell so it can cover the tab bar. */
 
-const SOFT = C.bg;
 
 type Props = {
   bottom: number; w: Widgets; stage: Stage; onMenu: () => void; onOnIt: () => void; onCar: () => void; onCars: () => void; onTrial: () => void;
@@ -78,16 +78,16 @@ export function CarPage({ bottom, w, stage, onMenu, onOnIt, onCar, onCars, onTri
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View style={[{ flex: 1 }, cards]}>
+      <AView style={[{ flex: 1 }, cards]}>
         <Scroller ref={scroll} style={{ flex: 1 }} scrollEnabled={!dragging} onScroll={onScroll} scrollEventThrottle={16}
           contentContainerStyle={{ paddingTop: top + stageY, paddingBottom: bottom + (w.sheet ? 380 : 24), paddingHorizontal: 16, gap: 16 }}
           keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* the car stands here; this is what you tap, and what you scroll by */}
           <Pressable accessibilityRole="button" accessibilityLabel={car ? `Open ${car.name}` : "Add your car"} {...tap} style={{ height: stageH }} />
           {w.editing && (
-            <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={s.hint}>
+            <AView entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={s.hint}>
               <Text style={s.hintText}>Hold and drag to move · tap − to remove</Text>
-            </Animated.View>
+            </AView>
           )}
           {store.ended && !w.editing && (
             <Press scale={0.98} label="Your free week is over. See plans" onPress={() => store.push({ k: "plans" })}>
@@ -101,41 +101,41 @@ export function CarPage({ bottom, w, stage, onMenu, onOnIt, onCar, onCars, onTri
           {!car ? <StartHere onPick={(route) => store.push({ k: "add", route })} />
             : w.editing ? null : store.setup || store.plan === "none" ? <SetupCard onLook={onLook} /> : !car.full && <GetSetUp key={car.id} demo={demo} setDemo={setDemo} onEdit={startEdit} onProfile={() => store.push({ k: "booking", id: car.id })} onConnectors={onConnectors} onReceipt={onReceipt} onChat={onChat} onLive={onLive} />}
 
-          <Animated.View layout={LinearTransition.duration(320)} style={{ height }} onLayout={(e) => { gridY.current = e.nativeEvent.layout.y; }}>
+          <AView layout={LinearTransition.duration(320)} style={{ height }} onLayout={(e) => { gridY.current = e.nativeEvent.layout.y; }}>
             {w.items.map((it, i) => (
               <Slot key={it.id} id={it.id} index={i} spot={at[it.id]} editing={w.editing} added={w.added === it.id} onEdit={startEdit} onRemove={() => w.remove(it.id)} onResize={() => w.resize(it.id)}
                 onLift={() => setDragging(true)} onDrop={(dx, dy) => drop(it.id, dx, dy)}>
                 <WidgetBody id={it.id} size={it.size} on={{ onIt: onOnIt, chat: onChat, calendar: onCalendar, ask: onAsk, receipt: onReceipt }} />
               </Slot>
             ))}
-          </Animated.View>
+          </AView>
 
           {!w.editing && <Press label="Edit widgets" onPress={startEdit} outer={{ alignSelf: "center", marginTop: 8 }}><View style={{ paddingHorizontal: 20 }}><Text style={s.link}>Edit widgets</Text></View></Press>}
         </Scroller>
-      </Animated.View>
+      </AView>
 
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height: top + 104 }, shade]}>
-        <LinearGradient colors={["#EEEEEE", "#EEEEEE", "rgba(238,238,238,0)"]} locations={[0, 0.86, 1]} style={{ flex: 1 }} />
-      </Animated.View>
+      <AView pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height: top + 104 }, shade]}>
+        <LinearGradient colors={[C.bg, C.bg, C.clear]} locations={[0, 0.86, 1]} style={{ flex: 1 }} />
+      </AView>
 
       {/* menu, the car's name, and + (the name, + and Done while editing) */}
       <View pointerEvents="box-none" style={[s.top, { position: "absolute", left: 16, right: 16, top: top + 12 }]}>
         {!w.editing && (
           <Press onPress={onMenu} label="Open menu">
-            <Glass style={s.glass40} interactive tint="rgba(255,255,255,0.5)"><BurgerIcon /></Glass>
+            <Glass style={s.glass40} interactive tint={C.glass}><BurgerIcon /></Glass>
           </Press>
         )}
-        <Animated.View pointerEvents={small ? "none" : "box-none"} style={[{ flex: 1 }, big]}><CarName open={false} left={w.editing} onPress={onCars} onTrial={onTrial} /></Animated.View>
+        <AView pointerEvents={small ? "none" : "box-none"} style={[{ flex: 1 }, big]}><CarName open={false} left={w.editing} onPress={onCars} onTrial={onTrial} /></AView>
         {/* while editing, + hops to the left of the small car once you scroll. It scales, as glass can't fade */}
-        <Animated.View key={plusLeft ? "left" : "right"} entering={plusMoved ? ZoomIn.duration(180) : undefined} style={plusLeft && { position: "absolute", left: 0 }}>
+        <AView key={plusLeft ? "left" : "right"} entering={plusMoved ? ZoomIn.duration(180) : undefined} style={plusLeft && { position: "absolute", left: 0 }}>
           <Press label="Add widgets" onPress={() => { w.setEditing(true); w.setSheet(true); }}>
-            <Glass style={s.glass40} interactive tint="rgba(255,255,255,0.5)"><Plus size={20} color={C.ink} strokeWidth={2} /></Glass>
+            <Glass style={s.glass40} interactive tint={C.glass}><Plus size={20} color={C.ink} strokeWidth={2} /></Glass>
           </Press>
-        </Animated.View>
+        </AView>
         {w.editing && (
-          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+          <AView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
             <Press label="Done" onPress={() => w.setEditing(false)}><View style={s.done}><Text style={s.doneText}>Done</Text></View></Press>
-          </Animated.View>
+          </AView>
         )}
       </View>
       {small && <Pressable accessibilityRole="button" accessibilityLabel={car ? `Open ${car.name}` : "Add your car"} {...tap} style={{ position: "absolute", alignSelf: "center", top: top + 8, width: 130, height: 82 }} />}
@@ -223,21 +223,21 @@ function Slot({ id, index, spot, editing, added, onEdit, onRemove, onResize, onL
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View layout={LinearTransition.springify().damping(24).stiffness(220)} entering={FadeIn.duration(220)} exiting={FadeOut.duration(140)}
+      <AView layout={LinearTransition.springify().damping(24).stiffness(220)} entering={FadeIn.duration(220)} exiting={FadeOut.duration(140)}
         style={[{ position: "absolute", left: spot.x, top: spot.y, width: spot.w, height: spot.h, shadowColor: "#000", shadowRadius: 24, shadowOffset: { width: 0, height: 12 } }, style]}>
         <View style={{ flex: 1 }} pointerEvents={editing ? "none" : "auto"}>{children}</View>
-        {added && <Animated.View pointerEvents="none" entering={FadeIn.duration(200)} exiting={FadeOut.duration(300)} style={s.added}><AddedPill /></Animated.View>}
+        {added && <AView pointerEvents="none" entering={FadeIn.duration(200)} exiting={FadeOut.duration(300)} style={s.added}><AddedPill /></AView>}
         {editing && (
-          <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)} style={s.remove}>
-            <Press label={`Remove ${id}`} onPress={onRemove}><View style={s.removeDot}><Minus size={14} color="#FFF" strokeWidth={2.5} /></View></Press>
-          </Animated.View>
+          <AView entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)} style={s.remove}>
+            <Press label={`Remove ${id}`} onPress={onRemove}><View style={s.removeDot}><Minus size={14} color={C.onInk} strokeWidth={2.5} /></View></Press>
+          </AView>
         )}
         {editing && (
-          <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)} style={s.resize}>
-            <Press label={`Resize ${id}`} onPress={onResize}><View style={s.removeDot}><MoveDiagonal2 size={13} color="#FFF" strokeWidth={2.5} /></View></Press>
-          </Animated.View>
+          <AView entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)} style={s.resize}>
+            <Press label={`Resize ${id}`} onPress={onResize}><View style={s.removeDot}><MoveDiagonal2 size={13} color={C.onInk} strokeWidth={2.5} /></View></Press>
+          </AView>
         )}
-      </Animated.View>
+      </AView>
     </GestureDetector>
   );
 }
@@ -270,7 +270,7 @@ function GetSetUp({ demo, setDemo, onEdit, onProfile, onConnectors, onReceipt, o
   };
   if (hidden) return null;
   return (
-    <Animated.View exiting={FadeOut.duration(200)} layout={LinearTransition.duration(320)} style={{ gap: 12 }}>
+    <AView exiting={FadeOut.duration(200)} layout={LinearTransition.duration(320)} style={{ gap: 12 }}>
       <View style={[s.row, { justifyContent: "space-between", paddingHorizontal: 4 }]}>
         <Text style={s.h20}>Get set up</Text>
         <Text style={s.sub13}>{done.length} of 6 done</Text>
@@ -280,12 +280,12 @@ function GetSetUp({ demo, setDemo, onEdit, onProfile, onConnectors, onReceipt, o
         onScroll={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / STEP))} scrollEventThrottle={32}>
         {steps.map(([Icon, title, text, btn], i) => {
           const ok = done.includes(i);
-          if (i === 3 && demo) return <Animated.View key="demo" entering={FadeIn.duration(260)} style={[s.stepCard, { width: W }]}><ShowMe w={W - 42} onClose={() => setDemo(false)} onEdit={onEdit} /></Animated.View>;
+          if (i === 3 && demo) return <AView key="demo" entering={FadeIn.duration(260)} style={[s.stepCard, { width: W }]}><ShowMe w={W - 42} onClose={() => setDemo(false)} onEdit={onEdit} /></AView>;
           return (
             <View key={title} style={[s.stepCard, { width: W }]}>
               <View style={[s.row, { justifyContent: "space-between", alignItems: "flex-start" }]}>
-                <View style={s.stepIcon}><Icon size={24} color={C.ink} strokeWidth={2} /></View>
-                <Press label="Dismiss" onPress={() => setHidden(true)}><View style={s.stepX}><X size={14} color={C.ink} strokeWidth={2} /></View></Press>
+                <View style={s.stepIcon}><Icon size={24} color={C.onLime} strokeWidth={2} /></View>
+                <Press label="Dismiss" onPress={() => setHidden(true)}><View style={s.stepX}><X size={14} color={C.onLime} strokeWidth={2} /></View></Press>
               </View>
               <View style={{ gap: 4 }}>
                 <Text style={s.stepNo}>Step {i + 1} of 6</Text>
@@ -294,8 +294,8 @@ function GetSetUp({ demo, setDemo, onEdit, onProfile, onConnectors, onReceipt, o
               </View>
               <Press scale={0.98} label={btn} onPress={() => go(i)}>
                 <View style={s.stepBtn}>
-                  {ok ? <Check size={18} color={C.ink} strokeWidth={2.25} /> : i === 3 ? <Play size={16} color={C.ink} fill={C.ink} strokeWidth={2} /> : null}
-                  <Text style={s.h16}>{btn}</Text>
+                  {ok ? <Check size={18} color={C.onLime} strokeWidth={2.25} /> : i === 3 ? <Play size={16} color={C.onLime} fill={C.onLime} strokeWidth={2} /> : null}
+                  <Text style={[s.h16, { color: C.onLime }]}>{btn}</Text>
                 </View>
               </Press>
             </View>
@@ -304,26 +304,26 @@ function GetSetUp({ demo, setDemo, onEdit, onProfile, onConnectors, onReceipt, o
       </ScrollView>
       <View style={[s.row, { justifyContent: "center", gap: 6 }]}>
         {steps.map((_, i) => (
-          <View key={i} style={{ width: i === at ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? C.ink : done.includes(i) ? "#969696" : "#D6D6D6" }} />
+          <View key={i} style={{ width: i === at ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? C.ink : done.includes(i) ? twin("#969696", C.mute) : twin("#D6D6D6", "#484848") }} />
         ))}
       </View>
-    </Animated.View>
+    </AView>
   );
 }
 
-const s = StyleSheet.create({
+const s = styled(() => StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58 },
   glass40: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   done: { height: 44, borderRadius: 22, backgroundColor: C.ink, paddingHorizontal: 20, justifyContent: "center" },
-  doneText: { ...F.medium, fontSize: 16, lineHeight: 22, color: "#FFF" },
+  doneText: { ...F.medium, fontSize: 16, lineHeight: 22, color: C.onInk },
   hint: { alignSelf: "center", backgroundColor: C.surface, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
   hintText: { ...F.regular, fontSize: 12, lineHeight: 16, color: C.grey },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   name: { ...F.medium, fontSize: 20, lineHeight: 24, letterSpacing: -0.2, color: C.ink, flexShrink: 1 },
   trial: { backgroundColor: C.lime, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  trialText: { ...F.regular, fontSize: 14, lineHeight: 18, color: C.ink },
+  trialText: { ...F.regular, fontSize: 14, lineHeight: 18, color: C.onLime },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" },
+  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: C.surface, borderRadius: 30, borderCurve: "continuous", padding: 16, gap: 14 },
   h16: { ...F.medium, fontSize: 16, lineHeight: 22, letterSpacing: -0.08, color: C.ink },
   h15: { ...F.medium, fontSize: 15, lineHeight: 20, color: C.ink },
@@ -332,15 +332,15 @@ const s = StyleSheet.create({
   remove: { position: "absolute", left: 0, top: 0 },
   resize: { position: "absolute", right: 2, bottom: 2 },
   added: { ...StyleSheet.absoluteFill, borderRadius: 36, borderCurve: "continuous", borderWidth: 3, borderColor: C.lime },
-  removeDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.ink, borderWidth: 2, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
+  removeDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.ink, borderWidth: 2, borderColor: C.surface, alignItems: "center", justifyContent: "center" },
   h20: { ...F.medium, fontSize: 20, lineHeight: 24, letterSpacing: -0.2, color: C.ink },
   sub13: { ...F.regular, fontSize: 13, lineHeight: 18, color: C.grey },
   stepCard: { backgroundColor: C.lime, borderRadius: 36, borderCurve: "continuous", padding: 20, gap: 16 },
-  stepIcon: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
-  stepX: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.6)", alignItems: "center", justifyContent: "center", marginTop: 10 },
-  stepNo: { ...F.regular, fontSize: 13, lineHeight: 18, color: C.ink },
-  stepTitle: { ...F.medium, fontSize: 22, lineHeight: 28, color: C.ink },
-  stepText: { ...F.regular, fontSize: 15, lineHeight: 22, color: C.ink },
-  stepBtn: { height: 48, borderRadius: 14, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-});
+  stepIcon: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: C.onLime, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  stepX: { width: 32, height: 32, borderRadius: 16, backgroundColor: twin("rgba(255,255,255,0.6)", "rgba(20,20,20,0.1)"), alignItems: "center", justifyContent: "center", marginTop: 10 },
+  stepNo: { ...F.regular, fontSize: 13, lineHeight: 18, color: C.onLime },
+  stepTitle: { ...F.medium, fontSize: 22, lineHeight: 28, color: C.onLime },
+  stepText: { ...F.regular, fontSize: 15, lineHeight: 22, color: C.onLime },
+  stepBtn: { height: 48, borderRadius: 14, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+}));
 
