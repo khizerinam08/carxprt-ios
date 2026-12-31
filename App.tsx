@@ -1,13 +1,14 @@
 import * as Haptics from "expo-haptics";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, View, useColorScheme, useWindowDimensions, TextInput } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions, TextInput } from "react-native";
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { Shell } from "./src/Shell";
 import { GetStarted } from "./src/GetStarted";
+import { useDark } from "./src/look";
 import { Menu, type Place } from "./src/Menu";
 import { StatesSheet } from "./src/States";
 import { CarsProvider, useCars } from "./src/store";
@@ -18,8 +19,9 @@ import { C, CHAT, HOME, MORE, SPRING, paint, styled } from "./src/theme";
    The release follows the finger's speed, then springs into place. */
 
 export default function App() {
-  // the iPhone's own setting; painting first means everything under here is drawn in that look, with its state kept
-  const dark = useColorScheme() === "dark";
+  // Settings › Appearance, or the iPhone's own look. Painting first means everything under here is drawn in it, with its state kept
+  const dark = useDark();
+  if (dark === null) return null; // the launch screen stays up until the kept choice is read, so the wrong colours never show
   paint(dark);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
