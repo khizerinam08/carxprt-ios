@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { G } from "./Glyph";
-import { Glass } from "./Glass";
+import { Glass, GlassDot } from "./Glass";
 import { Press } from "./Press";
 import { C, F, twin, styled } from "./theme";
 import { useLift } from "./ui";
@@ -41,9 +41,9 @@ export function Connectors({ onBack }: { onBack: () => void }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={[s.top, { paddingTop: insets.top + 8 }]}>
-        <Press label="Back" onPress={onBack}><View style={s.round}><ChevronLeft size={22} color={C.ink} strokeWidth={2} /></View></Press>
+        <Press label="Back" onPress={onBack}><GlassDot><ChevronLeft size={22} color={C.ink} strokeWidth={2} /></GlassDot></Press>
         <Text style={s.title}>Connectors</Text>
-        <Press label="Settings"><View style={s.round}><Settings size={20} color={C.ink} strokeWidth={2} /></View></Press>
+        <Press label="Settings"><GlassDot><Settings size={20} color={C.ink} strokeWidth={2} /></GlassDot></Press>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: bottom + 24, gap: 28 }} showsVerticalScrollIndicator={false}>
         <View style={{ gap: 14 }}>

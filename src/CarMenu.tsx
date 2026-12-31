@@ -9,6 +9,7 @@ import { G } from "./Glyph";
 import { Press } from "./Press";
 import { useCars } from "./store";
 import { C, styled, twin, isDark } from "./theme";
+import { Glass } from "./Glass";
 import { Btn, CarPic, EASE, T, u } from "./ui";
 
 /* Tap the car's name on Your car (Figma 1136:8583, 1136:8892): your cars drop down under it while the page blurs */
@@ -26,7 +27,7 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
   }, [open]);
   const blur = useAnimatedProps(() => ({ intensity: 30 * p.value }));
   const wash = useAnimatedStyle(() => ({ opacity: p.value }));
-  const panel = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: -14 * (1 - p.value) }, { scale: 0.96 + 0.04 * p.value }] }));
+  const panel = useAnimatedStyle(() => ({ transform: [{ scale: Math.max(0.01, p.value) }] }));
   if (!shown) return null;
   const cur = store.car;
   const go = (fn: () => void) => () => { onClose(); fn(); };
@@ -35,7 +36,8 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
       <AnimatedBlur tint={isDark() ? "dark" : "light"} animatedProps={blur} style={StyleSheet.absoluteFill} />
       <AView style={[StyleSheet.absoluteFill, { backgroundColor: twin("rgba(245,245,245,0.45)", "rgba(12,12,12,0.55)") }, wash]} />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close your cars" />
-      <AView style={[s.panel, { top, transformOrigin: "top" }, panel]}>
+      {/* it grows out of the name: glass can't fade */}
+      <AView style={[s.panel, { top, transformOrigin: "top" }, panel]}><Glass style={s.glass} tint={twin("rgba(255,255,255,0.6)", C.bar)}>
         {!cur ? (
           <View style={{ alignItems: "center", padding: 16, paddingTop: 10 }}>
             <CarPic img="cover" w={290} />
@@ -69,13 +71,14 @@ export function CarMenu({ open, top, onClose, onInfo }: { open: boolean; top: nu
             </View>
           </View>
         )}
-      </AView>
+      </Glass></AView>
     </View>
   );
 }
 
 const s = styled(() => StyleSheet.create({
-  panel: { position: "absolute", left: 16, right: 16, borderRadius: 28, backgroundColor: C.surface, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 32, shadowOffset: { width: 0, height: 14 } },
+  panel: { position: "absolute", left: 16, right: 16 },
+  glass: { borderRadius: 28, shadowOpacity: 0.14, shadowRadius: 32, shadowOffset: { width: 0, height: 14 } },
   tile: { width: 72, height: 52, borderRadius: 12, backgroundColor: C.surface, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   dot: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 }));

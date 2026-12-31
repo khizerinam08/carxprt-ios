@@ -10,6 +10,7 @@ import { Sheet } from "./Overlays";
 import { Press } from "./Press";
 import { REG, answersLine, openAnswers, stopped, useCars, type Papers, type TaskId } from "./store";
 import { C, F, SPRING, twin, styled } from "./theme";
+import { GlassDot } from "./Glass";
 import { Btn, CarPic, Swap, T, u } from "./ui";
 
 /* What the car asks you while it fills in someone else's form (Figma "Questions", 2123:11081 to 2123:11858).
@@ -204,7 +205,7 @@ export function TheirSite({ at: from, you, task, visit, onEnd }: { at: SiteAt; y
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8 }}>
       <View style={[u.row, { gap: 6, paddingLeft: 16, paddingRight: 66 }]}>
-        <Press label="Close their site" onPress={() => onEnd("closed", at)}><View style={[u.round, { width: 44, height: 44, borderRadius: 22 }]}><G n="close" size={20} /></View></Press>
+        <Press label="Close their site" onPress={() => onEnd("closed", at)}><GlassDot><G n="close" size={20} /></GlassDot></Press>
         <View style={[u.row, { flex: 1, height: 44, borderRadius: 22, backgroundColor: C.surface, justifyContent: "center", gap: 8 }]}><G n="lock" size={14} color={C.grey} /><T s={14} m lh={18}>{visit ? `${visit.where.toLowerCase().replace(/ /g, "")}.com` : at === "person" ? "riversideporsche.com" : "dmv.virginia.gov"}</T></View>
       </View>
       <View style={{ flex: 1, margin: 16, borderRadius: 24, borderCurve: "continuous", backgroundColor: C.surface, overflow: "hidden" }}>

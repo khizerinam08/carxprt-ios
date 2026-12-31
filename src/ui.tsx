@@ -9,6 +9,7 @@ import {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { GlassDot } from "./Glass";
 import { Press } from "./Press";
 import type { Car } from "./store";
 import { C, F, SPRING, isDark, styled, twin } from "./theme";
@@ -27,9 +28,7 @@ export const H1 = ({ children }: { children: ReactNode }) => <T s={28} m lh={34}
 export function Round({ Icon, label, onPress, dark, size = 44 }: { Icon: LucideIcon; label: string; onPress?: () => void; dark?: boolean; size?: number }) {
   return (
     <Press label={label} onPress={onPress}>
-      <View style={[u.round, { width: size, height: size, borderRadius: size / 2 }, dark && { backgroundColor: "rgba(26,26,26,0.5)" }]}>
-        <Icon size={20} color={dark ? "#FFF" : C.ink} strokeWidth={2} />
-      </View>
+      <GlassDot size={size} tint={dark ? "rgba(26,26,26,0.5)" : undefined}><Icon size={20} color={dark ? "#FFF" : C.ink} strokeWidth={2} /></GlassDot>
     </Press>
   );
 }

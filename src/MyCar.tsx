@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import Animated, { FadeIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle } from "react-native-reanimated";
+import Animated, { FadeIn, ZoomIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AView, View } from "./Box";
 import { MINE_SHRINK, during, type Stage } from "./CarStage";
@@ -14,7 +14,8 @@ import { Press } from "./Press";
 import { mon, useEvents } from "./Calendar";
 import { CITY } from "./Profiles";
 import { BRAKING, DAYS, MONTHLY_MI, TIMES, VISIT, fullName, num, useCars, type TaskId } from "./store";
-import { C, styled } from "./theme";
+import { C } from "./theme";
+import { GlassDot } from "./Glass";
 import { Btn, T, Tick, u } from "./ui";
 
 /* My car (Figma 1690:31646, 23263, 23370): opens out of the car on Home (1921:8066). The page is always there underneath,
@@ -38,7 +39,7 @@ export function MyCar({ stage, bottom, onClose, onCars, onSheet, onSees, onPaper
   const cards = useAnimatedStyle(() => ({ opacity: during(stage, 50, 380, 0, 150), transform: [{ translateY: -90 * (1 - p.value) }] }));
   const sub = useAnimatedStyle(() => ({ opacity: interpolate(mine.value, [0, MINE_SHRINK * 0.39], [1, 0], "clamp") }));
   const shade = useAnimatedStyle(() => ({ opacity: during(stage, 50, 380, 0, 150) * interpolate(mine.value, [0, MINE_SHRINK], [0, 1], "clamp") }));
-  const x = useAnimatedStyle(() => ({ opacity: during(stage, 130, 350, 50, 200) }));
+  const x = useAnimatedStyle(() => ({ transform: [{ scale: Math.max(0.01, during(stage, 130, 350, 50, 200)) }] })); // glass can't fade
   if (!car) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={open ? "auto" : "none"} accessibilityElementsHidden={!open} aria-hidden={!open}>
@@ -62,11 +63,13 @@ export function MyCar({ stage, bottom, onClose, onCars, onSheet, onSees, onPaper
       </AView>
       {/* on Preferences the close button steps left to make room for the pencil */}
       <AView key={tab === 1 ? "left" : "right"} style={[{ position: "absolute", top: top + 8 }, tab === 1 ? { left: 16 } : { right: 16 }, x]}>
-        <Press label="Close my car" scale={0.92} onPress={onClose}><View style={z.round}><G n="close" size={20} /></View></Press>
+        <Press label="Close my car" scale={0.92} onPress={onClose}><GlassDot><G n="close" size={20} /></GlassDot></Press>
       </AView>
       {tab === 1 && (
-        <AView entering={FadeIn.duration(180)} style={[{ position: "absolute", right: 16, top: top + 8 }, x]}>
-          <Press label="Edit car" onPress={() => store.push({ k: "edit", id: car.id })}><View style={z.round}><G n="edit" size={18} /></View></Press>
+        <AView entering={ZoomIn.duration(180)} style={{ position: "absolute", right: 16, top: top + 8 }}>
+          <AView style={x}>
+          <Press label="Edit car" onPress={() => store.push({ k: "edit", id: car.id })}><GlassDot><G n="edit" size={18} /></GlassDot></Press>
+          </AView>
         </AView>
       )}
     </View>
@@ -155,4 +158,3 @@ export function SeesSheet({ open, onClose }: { open: boolean; onClose: () => voi
     </Sheet>
   );
 }
-const z = styled(() => StyleSheet.create({ round: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" } }));

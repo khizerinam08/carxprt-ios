@@ -11,6 +11,7 @@ import { Press } from "./Press";
 import { useCars } from "./store";
 import { LOGO_ICON } from "./svgs";
 import { C, styled, twin } from "./theme";
+import { GlassDot } from "./Glass";
 import { EASE, H1, T, Tick, TopBar, u, useTop } from "./ui";
 
 /* The free week and what follows (Figma sections 2 and 8): trial details, the offer, plans, Apple's sheet, the
@@ -114,7 +115,7 @@ export function AppleSheet({ trial, onClose, onPaid }: { trial: boolean; onClose
     <View style={StyleSheet.absoluteFill}>
       <AView entering={FadeIn.duration(200)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.4)" }]}><Pressable style={{ flex: 1 }} accessibilityLabel="Close" onPress={onClose} /></AView>
       <AView entering={SlideInDown.duration(380).easing(EASE)} exiting={SlideOutDown.duration(240)} style={{ position: "absolute", left: 8, right: 8, bottom: 8, borderRadius: 40, backgroundColor: C.surface, padding: 24, paddingTop: 18, paddingBottom: Math.max(20, insets.bottom), gap: 20 }}>
-        <View style={u.between}><T s={20} m lh={24}>App Store</T><Press label="Close" onPress={onClose}><View style={[z.disc, { width: 30, height: 30, backgroundColor: C.soft }]}><G n="close" size={14} /></View></Press></View>
+        <View style={u.between}><T s={20} m lh={24}>App Store</T><Press label="Close" onPress={onClose}><GlassDot size={30} tint={C.soft}><G n="close" size={14} /></GlassDot></Press></View>
         <View style={[u.row, { gap: 14 }]}><View style={{ width: 60, height: 60, borderRadius: 14, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><SvgXml xml={LOGO_ICON} width={38} height={38} /></View><View style={{ flex: 1, gap: 4 }}><T m lh={22}>CarXprt for Owners, {yearly ? "yearly" : "monthly"}</T><T s={14} lh={18} c={C.grey}>CarXprt · Subscription</T></View></View>
         <View style={{ borderRadius: 16, backgroundColor: C.soft, paddingHorizontal: 16 }}>{rows.map(([a, b, c], i) => <View key={a} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderColor: twin("#DDD", "#3B3B3B") }}><View style={{ gap: 2 }}><T m lh={22}>{a}</T><T s={14} lh={18} c={C.grey}>{b}</T></View><T m lh={22}>{c}</T></View>)}</View>
         <T s={14} lh={18} c={C.grey}>{trial ? "Cancel at least a day before the trial ends and you won’t be charged. Manage it in Settings, under your Apple Account." : "Renews until you cancel. Manage it in Settings, under your Apple Account."}</T>

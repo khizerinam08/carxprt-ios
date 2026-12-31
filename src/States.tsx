@@ -1,5 +1,6 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "./Box";
+import { forgetInvite } from "./Buyer";
 import { Sheet } from "./Overlays";
 import { Toggle } from "./Profiles";
 import { ScrollView } from "react-native-gesture-handler";
@@ -35,12 +36,12 @@ export function StatesSheet({ open, onClose, onScene }: { open: boolean; onClose
     ["Suggest a toll and my registration", () => { store.setTask("toll", "ready", TOLL); store.setTask("registration", "ready", "Due Mar 31"); }],
     ["Your turn, 7 min left", () => store.setTask("registration", "needs", REG.agree, myTurn())],
     ["Forget my license number", () => store.setPapers({ license: undefined })],
-    ["Replay Get started", store.startIntro], ["Start over", store.reset],
+    ["Show the Owner mode popup again", forgetInvite], ["Replay Get started", store.startIntro], ["Start over", store.reset],
   ];
   return (
     <Sheet open={open} onClose={onClose}>
       <ScrollView style={{ maxHeight: 620 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: insets.bottom + 12, gap: 16 }}>
-        <View style={{ gap: 6 }}><T s={24} m lh={28}>Prototype states</T><T lh={22} c={C.grey}>Not part of the app. For looking at screens you can’t reach by tapping. Version: Jan 1, service at Riverside.</T></View>
+        <View style={{ gap: 6 }}><T s={24} m lh={28}>Prototype states</T><T lh={22} c={C.grey}>Not part of the app. For looking at screens you can’t reach by tapping. Version: Jan 1, buyer mode and glass.</T></View>
         <View style={{ borderRadius: 20, backgroundColor: C.soft, paddingHorizontal: 16 }}>
           {rows.map(([t, on, flip], i) => <Press key={t} scale={0.98} label={t} onPress={flip}><View style={[u.between, { height: 56, borderTopWidth: i ? 1 : 0, borderColor: twin("#E4E4E4", "#3B3B3B") }]}><T lh={22}>{t}</T><Toggle on={on} /></View></Press>)}
         </View>

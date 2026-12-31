@@ -8,6 +8,7 @@ import { Button, MapArt } from "./MyCarCards";
 import { Press } from "./Press";
 import { useCars } from "./store";
 import { C, F, twin, styled } from "./theme";
+import { GlassDot } from "./Glass";
 import { Btn, CarPic, T, u, useLift } from "./ui";
 
 /* The first few minutes after Get started (Figma 1737:7397): the message card on Home, and the two things it asks
@@ -50,7 +51,7 @@ function Row({ t, sub, ring, badge, onPress }: { t: string; sub: string; ring?: 
   );
 }
 
-const Back = ({ onPress }: { onPress: () => void }) => { const { top } = useSafeAreaInsets(); return <View style={{ position: "absolute", left: 16, top: top + 8 }}><Press label="Back" onPress={onPress}><View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" }}><G n="back" size={20} /></View></Press></View>; };
+const Back = ({ onPress }: { onPress: () => void }) => { const { top } = useSafeAreaInsets(); return <View style={{ position: "absolute", left: 16, top: top + 8 }}><Press label="Back" onPress={onPress}><GlassDot><G n="back" size={20} /></GlassDot></Press></View>; };
 
 // before the first chat (1737:8048)
 const USES: [GlyphName, string, string][] = [["calendar", "Booking", "I find a time and book it"], ["liveMode", "Live mode", "Point your phone, I’ll explain"], ["chat", "Chat", "Ask me anything, anytime"]];

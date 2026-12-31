@@ -13,6 +13,7 @@ import { daysTo, inDays, mon, useEvents, useNext, useToday, type Event } from ".
 import { isEv, num, useCars } from "./store";
 import { C, F, SPRING, styled, twin } from "./theme";
 import { Art, type Span } from "./Art";
+import { GlassDot } from "./Glass";
 import { Btn, T, u } from "./ui";
 
 /* Home's widgets (Figma 1870:7397): each comes in four sizes, connected or not. Small is half a row, wide is a whole
@@ -243,7 +244,7 @@ export function AddWidgetsSheet({ w: ws }: { w: Widgets }) {
         <View style={{ paddingTop: 14, paddingBottom: insets.bottom + 12, gap: 14 }}>
           <View style={{ paddingHorizontal: 20, gap: 4 }}>
             <View style={u.between}><T s={20} m lh={24}>Add widgets</T>
-              <Press label="Close" onPress={() => ws.setSheet(false)}><View style={w.x}><X size={16} color={C.ink} strokeWidth={2} /></View></Press></View>
+              <Press label="Close" onPress={() => ws.setSheet(false)}><GlassDot size={36}><X size={16} color={C.ink} strokeWidth={2} /></GlassDot></Press></View>
             <T s={14} lh={18} c={C.grey}>Tap Add, or hold a widget and drag it onto your page</T>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>

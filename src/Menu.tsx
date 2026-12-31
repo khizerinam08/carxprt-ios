@@ -6,7 +6,7 @@ import { SvgXml } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AView, View } from "./Box";
 import { Glass } from "./Glass";
-import { G, type GlyphName } from "./Glyph";
+import { G } from "./Glyph";
 import { MenuIcon, type MenuIconName } from "./menuIcons";
 import { Press } from "./Press";
 import { ProgressiveBlur } from "./ProgressiveBlur";
@@ -15,24 +15,24 @@ import { initials, useCars } from "./store";
 import { C, F, styled } from "./theme";
 
 /* The side menu (Figma 1690:20772): logo and search, the places, then Switch to Buyer and the account. Search looks
-   through your chats (1908:8606); the buyer side has its own rows (1895:8265). */
+   through your chats (1908:8606); the buyer side has its own rows (2326:12056). */
 
 export type Place = "home" | "ask" | "live" | "events" | "car" | "connectors";
 // the two about your car carry its name, whichever one is showing
 const places = (name?: string): [Place, MenuIconName, string][] => [
   ["home", "home", "Home"], ["ask", "voice", `Ask ${name ?? "CarXprt"}`], ["live", "live", "Live"], ["events", "events", "Events"], ["car", "car", `Your ${name ?? "car"}`], ["connectors", "plug", "Connectors"],
 ];
-const BUYING: { icon: GlyphName; label: string; n: number }[] = [{ icon: "priceTag", label: "Your deals", n: 2 }, { icon: "car", label: "Saved cars", n: 12 }, { icon: "search", label: "Saved searches", n: 3 }];
+// buyer mode's rows (2326:12056). What's saved has no page yet, so those only dip under the finger
+const BUYING: [MenuIconName, string, number?][] = [["home", "Home"], ["voice", "Ask CarXprt"], ["tag", "Your deals", 2], ["bookmark", "Saved cars", 12], ["search", "Saved searches", 3]];
 const CHATS = [
   ["Brake pad quotes", "Riverside Porsche quoted $640"], ["Booking the 20k service", "They can check the brakes too"], ["Squeak when stopping", "Your front brakes are at 3 mm"],
   ["Wheel alignment receipt", "Saved to your records"], ["Is a tire rotation due yet?", "Yes, in 1,200 miles"], ["Frunk won’t open all the way", "The latch may need cleaning"],
 ];
 
-export function Menu({ open, width, onClose, onPlace, onChat, onAccount, onStates }: { open: boolean; width: number; onClose: () => void; onPlace: (to: Place) => void; onChat: () => void; onAccount: () => void; onStates: () => void }) {
+export function Menu({ open, width, buyer, onSwitch, onVoice, onClose, onPlace, onChat, onAccount, onStates }: { buyer: boolean; onSwitch: () => void; onVoice: () => void; open: boolean; width: number; onClose: () => void; onPlace: (to: Place) => void; onChat: () => void; onAccount: () => void; onStates: () => void }) {
   const { car, me } = useCars();
   const insets = useSafeAreaInsets();
   const [finding, setFinding] = useState(false);
-  const [buyer, setBuyer] = useState(false);
   const headH = insets.top + 8 + 40 + 16; // the pinned logo row and the space under it
   useEffect(() => { if (!open) setFinding(false); }, [open]);
   return (
@@ -40,9 +40,9 @@ export function Menu({ open, width, onClose, onPlace, onChat, onAccount, onState
       {finding ? <Search top={insets.top + 8} onChat={onChat} onStop={() => setFinding(false)} /> : (
         <AView entering={FadeIn.duration(180)} exiting={FadeOut.duration(100)} style={{ flex: 1, marginHorizontal: -24 }}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: headH, paddingBottom: insets.bottom + 90, paddingHorizontal: 24 }} showsVerticalScrollIndicator={false} scrollIndicatorInsets={{ top: headH }}>
-            <AView key={buyer ? "buy" : "own"} entering={FadeIn.duration(220)} style={buyer ? s.places : s.rows}>
-              {buyer ? BUYING.map(({ icon, label, n }) => (
-                <Press key={label} scale={0.98} label={`${label}, ${n}`} onPress={onClose}><View style={s.line}><View style={s.place}><G n={icon} size={icon === "car" ? 21 : 24} /><Text style={s.placeText}>{label}</Text></View><Text style={s.count}>{n}</Text></View></Press>
+            <AView key={buyer ? "buy" : "own"} entering={FadeIn.duration(220)} style={s.rows}>
+              {buyer ? BUYING.map(([icon, label, n]) => (
+                <Press key={label} scale={0.98} label={n ? `${label}, ${n}` : label} onPress={icon === "home" ? onClose : icon === "voice" ? onVoice : undefined}><View style={s.item}><MenuIcon n={icon} /><Text style={[s.placeText, { flex: 1 }]} numberOfLines={1}>{label}</Text>{!!n && <Text style={s.count}>{n}</Text>}</View></Press>
               )) : places(car?.name).map(([to, icon, label]) => (
                 <Press key={to} scale={0.98} label={label} onPress={() => onPlace(to)}><View style={s.item}><MenuIcon n={icon} /><Text style={[s.placeText, { flex: 1 }]} numberOfLines={1}>{label}</Text></View></Press>
               ))}
@@ -62,11 +62,11 @@ export function Menu({ open, width, onClose, onPlace, onChat, onAccount, onState
           </View>
 
           <View style={[s.foot, { bottom: insets.bottom + 8 }]}>
-            <Press onPress={() => setBuyer(!buyer)} label={buyer ? "Switch to Owner" : "Switch to Buyer"}>
+            <Press onPress={onSwitch} label={buyer ? "Switch to Owner" : "Switch to Buyer"}>
               <Glass style={s.newBtn} interactive tint={C.ink}><G n={buyer ? "key" : "priceTag"} size={20} color={C.onInk} /><Text style={[s.newText, { color: C.onInk }]}>{buyer ? "Switch to Owner" : "Switch to Buyer"}</Text></Glass>
             </Press>
             <Press label="Account" onPress={onAccount} onLongPress={onStates}>
-              <Glass style={s.avatar} interactive tint={C.avatar}>{me.photo ? <Image source={{ uri: me.photo }} style={s.avatar} contentFit="cover" /> : <Text style={s.avatarText}>{initials(me.name)}</Text>}</Glass>
+              <Glass style={s.avatar} interactive tint={buyer ? C.ink : C.avatar}>{me.photo ? <Image source={{ uri: me.photo }} style={s.avatar} contentFit="cover" /> : <Text style={[s.avatarText, buyer && { color: C.onInk }]}>{initials(me.name)}</Text>}</Glass>
             </Press>
           </View>
         </AView>
@@ -105,16 +105,13 @@ const s = styled(() => StyleSheet.create({
   logo: { flexDirection: "row", alignItems: "center", gap: 7 },
   logoIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  places: { marginTop: 18, gap: 20 },
   rows: { marginTop: 16, gap: 4 },
   item: { height: 48, flexDirection: "row", alignItems: "center", gap: 16 },
-  line: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  count: { ...F.regular, fontSize: 16, lineHeight: 22, color: C.grey, paddingRight: 8 },
+  count: { ...F.regular, fontSize: 16, lineHeight: 22, color: C.grey },
   field: { height: 44, borderRadius: 22, backgroundColor: C.soft, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, paddingRight: 8 },
   sub: { ...F.regular, fontSize: 14, lineHeight: 18, color: C.grey },
   hit: { height: 68, borderRadius: 12, paddingHorizontal: 12, justifyContent: "center", gap: 2 },
   hitText: { ...F.medium, fontSize: 16, lineHeight: 22, color: C.ink },
-  place: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6 },
   placeText: { ...F.medium, fontSize: 20, color: C.ink },
   foot: { position: "absolute", left: 24, right: 24, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   newBtn: { height: 50, paddingHorizontal: 19, borderRadius: 25, flexDirection: "row", alignItems: "center", gap: 7 },

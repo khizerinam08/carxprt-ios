@@ -1,12 +1,12 @@
 import { BlurView } from "expo-blur";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { ReactNode } from "react";
 import { StyleSheet, View, type ColorValue, type StyleProp, type ViewStyle } from "react-native";
-import { isDark, styled, twin } from "./theme";
+import { C, isDark, styled, twin } from "./theme";
 
 /* Liquid Glass where Figma has a GLASS effect. iOS 26 draws Apple's real glass;
    older iOS falls back to a frosted blur with the same tint. */
-const LIQUID = isLiquidGlassAvailable();
+const LIQUID = isLiquidGlassAvailable() && isGlassEffectAPIAvailable(); // some early iOS 26 versions crash without the second check
 
 type Props = {
   style?: StyleProp<ViewStyle>;
@@ -35,6 +35,11 @@ export function Glass({ style, tint, interactive, scheme = isDark() ? "dark" : "
     </View>
   );
 }
+
+/* A round glass button's face: back, close, edit. Never put it (or any Glass) inside something that fades: iOS stops
+   drawing the glass. Scale or slide it instead. */
+export const GlassDot = ({ size = 44, tint = C.glass, children }: { size?: number; tint?: ColorValue; children: ReactNode }) =>
+  <Glass style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }} interactive tint={tint}>{children}</Glass>;
 
 const s = styled(() => StyleSheet.create({
   // Figma: a soft drop shadow under every glass layer

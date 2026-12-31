@@ -57,9 +57,9 @@ import { Handle, PaperSheets, Paperwork, Shares, TitleSheet } from "./Paperwork"
 const TAB_W = 72;
 const TAB_GAP = 8;
 
-type Props = { tab: number; x: SharedValue<number>; onTab: (i: number, now?: boolean) => void; onMenu: () => void; onLock: (locked: boolean) => void; ask: { n: number; to: string }; events: boolean; ev: SharedValue<number>; inputRef: RefObject<ComponentRef<typeof TextInput> | null> };
+type Props = { tab: number; x: SharedValue<number>; onTab: (i: number, now?: boolean) => void; onMenu: () => void; onLock: (locked: boolean) => void; ask: { n: number; to: string }; events: boolean; ev: SharedValue<number>; inputRef: RefObject<ComponentRef<typeof TextInput> | null>; cover?: ReactNode };
 
-export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inputRef }: Props) {
+export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inputRef, cover }: Props) {
   const at = events ? -1 : tab; // Events covers the pages, so no tab is the current one
   const inChat = at === CHAT;
   const insets = useSafeAreaInsets();
@@ -338,6 +338,8 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
       <SeesSheet open={sees} onClose={() => setSees(false)} />
       <TrialSheet open={trial} onClose={() => setTrial(false)} onBook={() => ask("Find a slot for my brake pads")} onLive={startLive} />
       <LockedSheet what={gate} onClose={() => setGate(null)} />
+      {/* buyer mode lies over all of it, so owner mode is as you left it when you come back */}
+      {cover}
       {cars.stack.map((v) => <Push key={v.key} onBack={cars.pop} up={v.k === "add"} bg={["activity", "connectors", "settings", "account"].includes(v.k) ? C.bg : undefined}>{screen(v)}</Push>)}
       <IdeaSheet id={idea} onClose={() => setIdea(null)} onGo={start} />
       <ArrangeSheet onNow={(r) => (locked ? cars.push({ k: "plans" }) : toChat(() => first(() => agent.script.now(r), r.kind === "visit")))} />

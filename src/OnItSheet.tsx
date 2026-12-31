@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 const RED = "#D62828", GREEN = "#78BE28";
 import { Soften } from "./Overlays";
+import { GlassDot } from "./Glass";
 import { Press } from "./Press";
 import { C, F, SPRING, isDark, styled, twin } from "./theme";
 
@@ -75,7 +76,7 @@ export function OnItSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <View style={s.grabRow}><View style={s.grabber} /></View>
             <View style={s.row}>
               <Text style={s.h}>CarXprt is on it</Text>
-              <Press label="Close" onPress={onClose}><View style={s.close}><X size={16} color={C.ink} strokeWidth={2} /></View></Press>
+              <Press label="Close" onPress={onClose}><GlassDot size={32}><X size={16} color={C.ink} strokeWidth={2} /></GlassDot></Press>
             </View>
             <View style={s.tabs}>
               {["Live feed", "History"].map((t, i) => (

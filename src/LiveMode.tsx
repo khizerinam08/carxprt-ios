@@ -5,14 +5,15 @@ import { StatusBar } from "expo-status-bar";
 import { Check, ChevronRight, MessageCircle, Mic, MicOff, PhoneOff, Sparkle, SwitchCamera, Video, X, type LucideIcon } from "./sheetIcons";
 import { useEffect, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, withTiming } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { useTicker } from "./Overlays";
 import { Press } from "./Press";
 import { useCars } from "./store";
 import { C, styled } from "./theme";
-import { CarPic, T, u } from "./ui";
+import { Glass, GlassDot } from "./Glass";
+import { CarPic, EASE, T, u } from "./ui";
 
 /* Live mode (Figma 991:8288, 1115:12743): the camera on your wheel. You ask out loud; it takes a picture, circles the
    part and answers. The camera and the answer are played with a sample photo. */
@@ -58,7 +59,7 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
     [PhoneOff, "End", onClose, RED, "#FFF"],
   ];
   return (
-    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
+    <Animated.View entering={SlideInDown.duration(380).easing(EASE)} exiting={SlideOutDown.duration(260)} style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
       <StatusBar style="light" />
       <Image source={WHEEL} style={StyleSheet.absoluteFill} contentFit="cover" />
       {pic && <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)} style={StyleSheet.absoluteFill}><BlurView intensity={45} tint="dark" style={StyleSheet.absoluteFill} /></Animated.View>}
@@ -86,11 +87,11 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
 
       <View style={[s.top, { top: insets.top + 8 }]}>
         <Press label="Back to the chat" onPress={onClose}>
-          <View style={s.name}>
+          <Glass style={s.name} interactive scheme="dark" tint={DARK}>
             <View style={s.avatar}><CarPic img={car?.img ?? null} w={28} /></View><T m lh={20} c="#FFF" numberOfLines={1} style={{ flexShrink: 1, maxWidth: 170 }}>{car?.name ?? "CarXprt"}</T><T s={14} lh={18} c="rgba(255,255,255,0.75)" style={{ fontVariant: ["tabular-nums"] }}>{time}</T><ChevronRight size={16} color="#FFF" strokeWidth={2} />
-          </View>
+          </Glass>
         </Press>
-        <Press label="Flip camera"><View style={s.flip}><SwitchCamera size={20} color="#FFF" strokeWidth={2} /></View></Press>
+        <Press label="Flip camera"><GlassDot tint={DARK}><SwitchCamera size={20} color="#FFF" strokeWidth={2} /></GlassDot></Press>
       </View>
       {pic && (
         <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(140)} style={{ position: "absolute", left: 16, top: insets.top + 62 }}>
@@ -99,7 +100,7 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
       )}
 
       <View style={{ position: "absolute", right: 16, bottom: insets.bottom + 4, gap: 12 }}>
-        {ctrl.map(([Icon, label, on, bg, ink]) => <Press key={label} label={label} onPress={on}><View style={[s.ctrl, { backgroundColor: bg }]}><Icon size={22} color={ink} strokeWidth={2} /></View></Press>)}
+        {ctrl.map(([Icon, label, on, bg, ink]) => <Press key={label} label={label} onPress={on}><GlassDot size={52} tint={bg}><Icon size={22} color={ink} strokeWidth={2} /></GlassDot></Press>)}
       </View>
       {phase !== "look" && (
         <Animated.View key={phase} entering={FadeIn.duration(240)} style={{ position: "absolute", left: 16, right: 84, bottom: insets.bottom + 14 }}>
@@ -115,14 +116,12 @@ export function LiveMode({ open, onClose }: { open: boolean; onClose: () => void
   );
 }
 
-const DARK = { backgroundColor: "rgba(26,26,26,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" };
+const DARK = "rgba(26,26,26,0.5)";
 const s = styled(() => StyleSheet.create({
   scrim: { position: "absolute", left: 0, right: 0 },
   top: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  name: { ...DARK, height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 14 },
+  name: { height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 14 },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.lime, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  flip: { ...DARK, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  from: { ...DARK, height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 },
-  ctrl: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  from: { backgroundColor: DARK, borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 },
   save: { height: 45, borderRadius: 13, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
 }));

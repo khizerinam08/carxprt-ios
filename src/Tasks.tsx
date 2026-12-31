@@ -2,13 +2,14 @@ import { AView, View, TextInput } from "./Box";
 import { ArrowUp } from "./sheetIcons";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { FadeIn } from "react-native-reanimated";
+import { FadeIn, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { G, type GlyphName } from "./Glyph";
 import { Press } from "./Press";
 import { Toggle } from "./Profiles";
 import { CANCELED, REG, stepOf, stopped, useCars, type Task, type TaskId } from "./store";
 import { C, F, twin, styled } from "./theme";
+import { Glass, GlassDot } from "./Glass";
 import { T, u, useLift } from "./ui";
 
 /* One task (1690:19339): what the car is doing for you, apart from the chat */
@@ -115,16 +116,16 @@ export function TaskDetail({ id, onChat, onPay }: { id: TaskId; onChat: () => vo
       </ScrollView>
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: insets.top + 4, backgroundColor: C.bg, paddingBottom: 8 }}>
         <View style={[u.row, { gap: 8, paddingHorizontal: 16, height: 52 }]}>
-          <Press label="Back" onPress={store.pop}><View style={z.round}><G n="back" size={20} /></View></Press>
+          <Press label="Back" onPress={store.pop}><GlassDot><G n="back" size={20} /></GlassDot></Press>
           <View style={[u.row, { flex: 1, height: 52, borderRadius: 26, backgroundColor: C.surface, gap: 10, paddingHorizontal: 4 }]}><View style={[z.disc, { width: 44, height: 44, borderRadius: 22, backgroundColor: C.ink }]}><G n={job.icon} size={18} color={C.onInkLime} /></View><View style={{ flex: 1, gap: 2 }}><T m lh={22} numberOfLines={1}>{job.t}</T><T s={14} lh={18} c={C.grey} numberOfLines={1}>{off ? "Canceled" : step >= 4 ? "Done" : `Step ${step + 1} of 4 · ${job.steps[step]}`}</T></View></View>
-          <Press label="More" onPress={() => setMenu(!menu)}><View style={z.round}><G n="options" size={20} /></View></Press>
+          <Press label="More" onPress={() => setMenu(!menu)}><GlassDot><G n="options" size={20} /></GlassDot></Press>
         </View>
         <View style={{ flexDirection: "row", gap: 6, marginHorizontal: 16, marginTop: 12 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? C.ink : twin("#D3D3D3", "#484848") }} />)}</View>
       </View>
       {menu && (
-        <AView entering={FadeIn.duration(140)} style={{ position: "absolute", right: 16, top: insets.top + 60, width: 200, borderRadius: 20, backgroundColor: C.surface, padding: 6, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } }}>
+        <AView entering={ZoomIn.duration(180)} style={{ position: "absolute", right: 16, top: insets.top + 60, width: 200, transformOrigin: "right top" }}><Glass tint={C.bar} style={{ borderRadius: 20, padding: 6, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } }}>
           {([["chat", "Open the chat", onChat], ["close", "Stop this task", () => { store.setTask(id, "done", "You stopped this one", CANCELED); store.pop(); }]] as [GlyphName, string, () => void][]).map(([ic, t, on]) => <Press key={t} label={t} onPress={() => { setMenu(false); on(); }}><View style={[u.row, { height: 48, gap: 12, paddingHorizontal: 12 }]}><G n={ic} size={18} /><T lh={22}>{t}</T></View></Press>)}
-        </AView>
+        </Glass></AView>
       )}
       <AView style={[{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12, backgroundColor: C.bg }, lift]}>
         <View style={[u.row, { height: 48, borderRadius: 24, backgroundColor: C.surface, gap: 12, paddingHorizontal: 16 }]}>

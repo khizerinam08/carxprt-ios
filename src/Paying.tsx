@@ -12,6 +12,7 @@ import { Press } from "./Press";
 import { Note, Row, RowCard } from "./Rows";
 import { useCars } from "./store";
 import { C, F, twin, styled } from "./theme";
+import { GlassDot } from "./Glass";
 import { Btn, CarPic, T, u } from "./ui";
 
 /* The sheets and pages for paying (Figma 2127:11183 to 2127:12631). bills.ts decides what each answer leads to */
@@ -142,7 +143,7 @@ export function PayPage({ mode, bill, onEnd }: { mode: PageMode; bill: Bill; onE
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8 }}>
       <View style={[u.row, { gap: 6, paddingLeft: 16, paddingRight: 66 }]}>
-        <Press label="Close their page" onPress={() => onEnd("closed")}><View style={[u.round, { width: 44, height: 44, borderRadius: 22 }]}><G n="close" size={20} /></View></Press>
+        <Press label="Close their page" onPress={() => onEnd("closed")}><GlassDot><G n="close" size={20} /></GlassDot></Press>
         <View style={[u.row, { flex: 1, height: 44, borderRadius: 22, backgroundColor: C.surface, justifyContent: "center", gap: 8 }]}><G n="lock" size={14} color={C.grey} /><T s={14} m lh={18}>{site}</T></View>
       </View>
       <View style={{ flex: 1, margin: 16, borderRadius: 24, borderCurve: "continuous", backgroundColor: C.surface, overflow: "hidden" }}>

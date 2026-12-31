@@ -133,8 +133,8 @@ export function CarPage({ bottom, w, stage, onMenu, onOnIt, onCar, onCars, onTri
           </Press>
         </AView>
         {w.editing && (
-          <AView entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-            <Press label="Done" onPress={() => w.setEditing(false)}><View style={s.done}><Text style={s.doneText}>Done</Text></View></Press>
+          <AView entering={ZoomIn.duration(180)}>
+            <Press label="Done" onPress={() => w.setEditing(false)}><Glass style={s.done} interactive tint={C.ink}><Text style={s.doneText}>Done</Text></Glass></Press>
           </AView>
         )}
       </View>

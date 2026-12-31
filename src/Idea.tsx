@@ -11,6 +11,7 @@ import { NOW, bare, planOf, plus } from "./repeats";
 import { answersLine, openAnswers, useCars, type Papers, type Task, type TaskId } from "./store";
 import { JOBS, nameOf } from "./Tasks";
 import { C, twin } from "./theme";
+import { GlassDot } from "./Glass";
 import { Btn, Swap, T, u } from "./ui";
 import { NAMES, type Visit } from "./visits";
 
@@ -77,7 +78,7 @@ function Body({ task, onClose, onGo }: { task: Task; onClose: () => void; onGo: 
   });
   return (
     <AView layout={LinearTransition.duration(260)} style={{ gap: 16 }}>
-      <View style={u.between}><View style={{ width: 40, height: 40, borderRadius: 12, borderCurve: "continuous", backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><G n={JOBS[id].icon} size={20} /></View><Press label="Close" onPress={onClose}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><G n="close" size={18} /></View></Press></View>
+      <View style={u.between}><View style={{ width: 40, height: 40, borderRadius: 12, borderCurve: "continuous", backgroundColor: C.soft, alignItems: "center", justifyContent: "center" }}><G n={JOBS[id].icon} size={20} /></View><Press label="Close" onPress={onClose}><GlassDot size={40} tint={C.soft}><G n="close" size={18} /></GlassDot></Press></View>
       <View style={{ gap: 6 }}><T s={24} m lh={28}>{WHY[id]?.[0] ?? nameOf(task)}</T><T lh={22} c={C.grey}>{WHY[id]?.[1]}</T></View>
       <AView layout={LinearTransition.duration(240)} style={{ borderRadius: 20, borderCurve: "continuous", backgroundColor: C.soft, paddingHorizontal: 16, overflow: "hidden" }}>
         {f.fields.length > 0 && <>

@@ -20,6 +20,7 @@ import { num, useCars, type Car, type Me, type Plan } from "./store";
 import { APPLE, LOGO_ICON, LOGO_WORD, toned } from "./svgs";
 import { C, F, isDark, twin, styled } from "./theme";
 import { AppleSheet } from "./Trial";
+import { GlassDot } from "./Glass";
 import { CarPic, EASE, Odometer, Paint, Slider, T, isPainted, u, useLift } from "./ui";
 
 /* Get started, where the car asks as you go (Figma 1971:8067): you search or pick its brand, connect the brand's app
@@ -171,7 +172,7 @@ export function GetStarted({ add }: { add?: { rental?: boolean; onClose: () => v
       )}
       {hero && <AView entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={{ position: "absolute", top: insets.top + 8, left: 20, flexDirection: "row", gap: 7 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" }}><SvgXml xml={LOGO_ICON} width={21} height={21} /></View><SvgXml xml={toned(LOGO_WORD)} width={102} height={26} /></AView>}
       {step === "scan" && <Scan onShot={() => { read(); swap("looking"); }} onType={() => { swap("type"); }} />}
-      {(add || (step !== "start" && step !== "live")) && <AView entering={FadeIn.duration(180)} style={{ position: "absolute", left: 16, top: insets.top + 8 }}><Press label="Back" onPress={add && trail.length === 1 ? add.onClose : back}><View style={s.back}><G n="back" size={20} /></View></Press></AView>}
+      {(add || (step !== "start" && step !== "live")) && <AView entering={ZoomIn.duration(180)} style={{ position: "absolute", left: 16, top: insets.top + 8 }}><Press label="Back" onPress={add && trail.length === 1 ? add.onClose : back}><GlassDot><G n="back" size={20} /></GlassDot></Press></AView>}
 
       {menu && (
         <View style={StyleSheet.absoluteFill}>

@@ -11,6 +11,7 @@ import { Chev, f } from "./AddCarKit";
 import { CityMap } from "./CityMap";
 import { Press } from "./Press";
 import { C, F, twin, styled } from "./theme";
+import { Glass, GlassDot } from "./Glass";
 import { Bottom, Btn, Round, T, u } from "./ui";
 
 /* Find a service center on the map (Figma 1099:8353, 8484 and "add your own"): drag the map, tap a rating, search
@@ -104,15 +105,15 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
       <View style={[s.top, { top: insets.top + 8 }]}>
         <Round Icon={ChevronLeft} label="Back" onPress={() => { Keyboard.dismiss(); if (adding) setAdding(false); else onBack(); }} />
         {!adding && (
-          <View style={s.search}>
+          <Glass style={s.search} tint={C.bar}>
             <Search size={18} color={C.ink} strokeWidth={2} />
             <TextInput value={q} onChangeText={setQ} placeholder="Search by name or area" placeholderTextColor={twin("#6E6E6E", "#9A9A9A")} autoCorrect={false} returnKeyType="search" accessibilityLabel="Search service centers" style={[f.input, { height: 44 }]} />
             {q ? <Press label="Clear search" onPress={() => setQ("")}><X size={18} color={C.ink} strokeWidth={2} /></Press> : null}
-          </View>
+          </Glass>
         )}
       </View>
 
-      <Bottom onMap id={sheetId} pad={10} car={<View style={{ position: "absolute", right: 16, top: -60 }}><Press label="Show where I am" onPress={() => flyTo(ME.x, ME.y)}><View style={[u.round, s.locate]}><Navigation size={18} color={C.ink} strokeWidth={2} /></View></Press></View>}>
+      <Bottom onMap id={sheetId} pad={10} car={<View style={{ position: "absolute", right: 16, top: -60 }}><Press label="Show where I am" onPress={() => flyTo(ME.x, ME.y)}><GlassDot><Navigation size={18} color={C.ink} strokeWidth={2} /></GlassDot></Press></View>}>
         {adding ? (
           <Grab>
             <View style={{ gap: 14 }}>
@@ -152,7 +153,7 @@ export function Finder({ onBack, onPick }: { onBack: () => void; onPick: (p: Pla
 }
 const s = styled(() => StyleSheet.create({
   top: { position: "absolute", left: 16, right: 16, flexDirection: "row", gap: 12 },
-  search: { flex: 1, height: 44, borderRadius: 22, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  search: { flex: 1, height: 44, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   rate: { position: "absolute", width: 56, height: 30, borderRadius: 15, backgroundColor: C.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, shadowColor: "#000", shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   me: { position: "absolute", width: 48, height: 48, borderRadius: 24, backgroundColor: twin("rgba(26,26,26,0.14)", "rgba(242,242,242,0.16)"), alignItems: "center", justifyContent: "center" },
   meDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, borderWidth: 3, borderColor: twin("#FFF", C.onInk) },

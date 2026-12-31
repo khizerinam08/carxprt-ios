@@ -6,6 +6,7 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-na
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { Buyer } from "./src/Buyer";
 import { Shell } from "./src/Shell";
 import { GetStarted } from "./src/GetStarted";
 import { useDark } from "./src/look";
@@ -46,6 +47,10 @@ function Drawer() {
   const [states, setStates] = useState(false); // prototype only: jump to the states you can't reach by tapping
   const [ask, setAsk] = useState<{ n: number; to: string }>({ n: 0, to: "live" }); // the menu asks Shell to open Live mode or My car
   const [events, setEvents] = useState(false); // the Events page is over the pages
+  const [buyer, setBuyer] = useState(false), [voice, setVoice] = useState(false); // buying a car instead of looking after one
+  const buying = useSharedValue(false);
+  const toMode = (to: boolean) => { hadKeyboard.current = false; buying.value = to; setBuyer(to); setVoice(false); };
+  useEffect(() => { toMode(false); }, [cars.owner.n, cars.introRun, cars.born]); // someone signed in, or out
   const ev = useSharedValue(0); // 1 it covers them → 0 it has slid away
   // the pages sit side by side; x is where we are along them (Home, Chat, Tasks, More), fractional mid-swipe
   const x = useSharedValue(0);
@@ -105,7 +110,8 @@ function Drawer() {
       if (mode.value === -1) return;
       if (mode.value === 0) {
         const onHome = Math.round(startX.value) === 0;
-        mode.value = start.value > 0.05 || ((onHome || ev.value > 0.5) && e.translationX > 0) ? 1 : ev.value > 0.5 ? -1 : 2;
+        const one = ev.value > 0.5 || buying.value; // a page of its own, with nothing beside it
+        mode.value = start.value > 0.05 || ((onHome || one) && e.translationX > 0) ? 1 : one ? -1 : 2;
         if (mode.value === -1) return;
         // a drag that starts opening the menu puts the keyboard away straight away
         if (mode.value === 1 && start.value < 0.05) scheduleOnRN(swapOut);
@@ -152,11 +158,12 @@ function Drawer() {
     <GestureDetector gesture={pan}>
       <View style={s.root}>
         <Animated.View style={[StyleSheet.absoluteFill, menu]}>
-          <Menu open={open} width={OPEN} onClose={() => go(0)} onPlace={place}
-            onChat={() => { toTab(CHAT); go(0); }} onAccount={() => { hadKeyboard.current = false; go(0); cars.push({ k: "settings" }); }} onStates={() => { hadKeyboard.current = false; setStates(true); go(0); }} />
+          <Menu open={open} width={OPEN} onClose={() => go(0)} onPlace={place} buyer={buyer} onSwitch={() => { toMode(!buyer); go(0); }} onVoice={() => { setVoice(true); go(0); }}
+            onChat={() => { toMode(false); toTab(CHAT); go(0); }} onAccount={() => { hadKeyboard.current = false; go(0); cars.push({ k: "settings" }); }} onStates={() => { hadKeyboard.current = false; setStates(true); go(0); }} />
         </Animated.View>
         <Animated.View style={[s.home, home]}>
-          <Shell key={cars.born} tab={tab} x={x} onTab={toTab} onMenu={() => go(1)} onLock={(v) => { locked.value = v; }} ask={ask} events={events} ev={ev} inputRef={inputRef} />
+          <Shell key={cars.born} tab={tab} x={x} onTab={toTab} onMenu={() => go(1)} onLock={(v) => { locked.value = v; }} ask={ask} events={events} ev={ev} inputRef={inputRef}
+            cover={buyer && <Buyer voice={voice} onVoice={setVoice} onMenu={() => go(1)} onOwner={() => toMode(false)} />} />
           {/* while open, Home's visible edge closes the menu */}
           {open && <Pressable style={StyleSheet.absoluteFill} onPress={() => go(0)} accessibilityLabel="Close menu" />}
         </Animated.View>
