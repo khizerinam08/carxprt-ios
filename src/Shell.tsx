@@ -2,7 +2,7 @@ import { AView, View } from "./Box";
 import { NOW } from "./repeats";
 import { ArrowUp } from "./sheetIcons";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
-import { StyleSheet, Text, TextInput, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions } from "react-native";
 import { Extrapolation, interpolate, useAnimatedKeyboard, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -79,10 +79,11 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
   const inset = useAnimatedStyle(() => { const v = interpolate(x.value, [HOME, CHAT], [-8, 0], Extrapolation.CLAMP) * (1 - Math.min(1, ev.value)); return { left: v, right: v }; });
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.max(0, kb.height.value + 8 - composerAt) }] }));
 
-  // the one conversation with the agent; tapping the composer opens it, before you type anything
+  // the one conversation with the agent; tapping the composer keeps you on the page, and sending opens it
   const cars = useCars(), { ended, locked } = cars;
   const agent = useAgent(cars.car?.name ?? null, locked, cars.plan === "none", cars.who, !!cars.car && !cars.car.full && !cars.car.plate && !cars.car.vin, (day) => cars.setTask("brake", "done", `Booked for Dec ${day}`, { news: `Brake service booked, Dec ${day}` }));
   const [text, setText] = useState("");
+  const [writing, setWriting] = useState(false); // the composer has the keyboard
   // My car fades out over whatever is behind it, so what you're going to is put there first
   const goChat = () => { const over = stage.open; if (over) stage.hide(); if (!inChat) onTab(CHAT, over); };
   const goTab = (i: number) => { const over = stage.open; if (over) stage.hide(); onTab(i, over); };
@@ -128,8 +129,8 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
   useEffect(() => { onLock(lock); }, [lock]);
   // full screens cover everything, so the composer lets go of the keyboard
   useEffect(() => { if (cars.stack.length) { inputRef.current?.blur(); setAddOpen(false); } }, [cars.stack.length]);
-  // leaving the chat puts the keyboard away, so the next tap on the composer opens it again
-  useEffect(() => { if (!inChat) inputRef.current?.blur(); }, [inChat]);
+  // going to another page puts the keyboard away. Sending goes to the chat, and there it stays up
+  useEffect(() => { if (!inChat) inputRef.current?.blur(); }, [at]);
   // the side menu asks for these two
   useEffect(() => { if (!req.n) return; const sc = req.to.split("scene:")[1]; if (sc) toChat(() => play(sc)); else if (req.to === "live") startLive(); else if (cars.car) openCar(); else cars.push({ k: "add" }); }, [req.n]);
   useEffect(() => { if (!cars.car && stage.open) stage.hide(); }, [cars.car]);
@@ -269,7 +270,10 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
       </Page>
       <MyCar stage={stage} bottom={bar} onClose={() => stage.hide()} onCars={() => setCarsOpen(true)} onSheet={setSheet} onSees={() => setSees(true)} onPapers={() => first(() => toChat(agent.script.setup))} start={carTab} a={{ ask, receipt: () => pick("files") }} />
       <CarStage stage={stage} x={x} />
-      <Events open={events} at={ev} bottom={bar} onMenu={onMenu} onAdd={() => { setText("Add an event: "); focusChat(); }} onSheet={setSheet} />
+      <Events open={events} at={ev} bottom={bar} onMenu={onMenu} onAdd={() => { setText("Add an event: "); inputRef.current?.focus(); }} onSheet={setSheet} />
+
+      {/* writing on a page that isn't the chat: a touch anywhere on the page puts the keyboard away, and what you wrote stays */}
+      {writing && !inChat && <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Close keyboard" onPressIn={() => inputRef.current?.blur()} />}
 
       {/* the tab bar's fill: solid up to the middle of the composer, then fading out to clear at the composer's top edge.
           The sized View keeps the Svg to that strip */}
@@ -306,7 +310,7 @@ export function Shell({ tab, x, onTab, onMenu, onLock, ask: req, events, ev, inp
           <Glass style={s.composer} tint={C.bar}>
             <Press label="Add" onPress={() => setAddOpen((v) => !v)}><G n="add" size={24} /></Press>
             <TextInput ref={inputRef} style={s.input} placeholder={onTasks ? "Start a new task…" : at === MORE && !stage.open ? "Search..." : cars.car ? `Ask your ${cars.car.name}${cars.car.name.length > 14 ? "" : " anything"}…` : "Ask me anything…"} placeholderTextColor={twin("#9E9E9E", "#9A9A9A")} returnKeyType="send"
-              value={text} onChangeText={setText} onFocus={() => { setAddOpen(false); goChat(); }} onSubmitEditing={send} submitBehavior="submit" />
+              value={text} onChangeText={setText} onFocus={() => { setAddOpen(false); setWriting(true); }} onBlur={() => setWriting(false)} onSubmitEditing={send} submitBehavior="submit" />
             {/* the mic turns into a send button once there's something to send */}
             {text.trim() ? (
               <Press label="Send" onPress={send}><View style={s.send}><ArrowUp size={20} color={C.onInk} strokeWidth={2.25} /></View></Press>
